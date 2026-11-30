@@ -53,7 +53,7 @@ Legenda: **API** = regola applicata dal backend con persistenza, permessi e test
 | 11 | Notifiche interne con collegamento, preferenze, storico | Sì | Parziale | Push ed email non collegate |
 | 12 | Oasi tenant pilota di DY DYNAMITE, Super Admin distinto | Sì | — | |
 | 12 | Database dedicati futuri per tenant grandi | Predisposto | — | Campo `dedicated_db_ref`, non usato |
-| 12 | App iOS/Android | No | No | |
+| 12 | App iOS/Android | Sì (header `X-Oasi-App`) | Prima versione | React Native/Expo in `apps/mobile`: stesse API e accesso Supabase; atleta (lezioni, disdetta, "ci sarò", eventi, piani), insegnante (registro), amministrazione (panoramica, richieste) |
 
 ## 2. Cosa è cambiato rispetto al lavoro fatto sul prompt precedente
 
@@ -68,7 +68,7 @@ Legenda: **API** = regola applicata dal backend con persistenza, permessi e test
 
 ## 3. Verifiche eseguite
 
-- `dotnet test`: **53 test superati** (i test di stagioni, rate e pagamenti sono stati tolti con le funzioni).
+- `dotnet test`: **54 test superati** (i test di stagioni, rate e pagamenti sono stati tolti con le funzioni).
 - `db/tests/isolation.sql`: **19 controlli superati**.
 - Web App: lint e build senza errori; pagine principali aperte in un browser con i tre ruoli, nessun errore in console. Nessun test automatico dell'interfaccia.
 
@@ -106,7 +106,7 @@ Casi coperti per il prompt corretto:
 - Notifiche push ed email reali.
 - Sospensioni dei piani.
 - Flusso completo dei consensi.
-- App native.
+- App native: caricamento documenti, scelta del piano, recuperi, figure e gestione non ancora nell'app; notifiche push; pubblicazione negli store.
 - Test automatici dell'interfaccia e verifiche di accessibilità e prestazioni.
 
 ## 6. Migrazioni

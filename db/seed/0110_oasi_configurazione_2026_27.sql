@@ -111,6 +111,11 @@ begin
   update app.enrollments e set member_plan_id = mp.id from app.member_plans mp
   where e.tenant_id = t and mp.member_id = e.member_id and mp.class_id = e.class_id and e.status = 'approved';
 
+  -- ── App nativa di Oasi (React Native): l'API riconosce la palestra dall'header X-Oasi-App ──
+  insert into platform.native_apps (tenant_id, platform, bundle_id, status)
+  values (t, 'android', 'it.oasimetropolitana.app', 'draft')
+  on conflict (bundle_id) do nothing;
+
   -- ── Documenti: per Oasi ogni tipologia chiede la data di scadenza ──
   update app.document_types set expiry_required = true where tenant_id = t;
 

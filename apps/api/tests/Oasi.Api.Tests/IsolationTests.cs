@@ -8,6 +8,33 @@ namespace Oasi.Api.Tests;
 [Collection("api")]
 public sealed class IsolationTests(ApiFixture api)
 {
+    /// <summary>L'app mobile non ha un dominio: si presenta con l'identificativo dell'app (X-Oasi-App) e il token di Supabase</summary>
+    private HttpClient MobileApp(string appId, Guid? userId = null)
+    {
+        var client = api.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Oasi-App", appId);
+        if (userId is { } id) client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", ApiFixture.Token(id));
+        return client;
+    }
+
+    [Fact]
+    public async Task App_mobile_riconosciuta_dall_identificativo_dell_app_senza_dominio()
+    {
+        var config = await MobileApp("it.oasimetropolitana.app").GetFromJsonAsync<JsonElement>("/v1/public/tenant-config");
+        Assert.Equal("Oasi Metropolitana", config.GetProperty("branding").GetProperty("appName").GetString());
+        // Con il token dell'atleta: stesso profilo e stesse lezioni della Web App
+        var giulia = MobileApp("it.oasimetropolitana.app", Seed.Giulia);
+        var me = await giulia.GetFromJsonAsync<JsonElement>("/v1/me");
+        Assert.Equal(ApiFixture.Id("oasi:member:stu-giulia"), me.GetProperty("current").GetProperty("memberId").GetGuid());
+        var today = DateTime.Now.ToString("yyyy-MM-dd");
+        var lessons = await giulia.GetFromJsonAsync<JsonElement[]>($"/v1/lessons?from={today}&to={DateTime.Now.AddDays(14):yyyy-MM-dd}");
+        Assert.NotEmpty(lessons!);
+        Assert.All(lessons!, l => Assert.Equal("auto", l.GetProperty("planAccess").GetString()));
+        // Un'app sconosciuta non individua nessuna palestra; l'utente di Oasi non entra in un'altra palestra
+        Assert.NotEqual(HttpStatusCode.OK, (await MobileApp("com.esempio.sconosciuta").GetAsync("/v1/public/tenant-config")).StatusCode);
+        Assert.NotEqual(HttpStatusCode.OK, (await MobileApp("com.esempio.sconosciuta", Seed.Giulia).GetAsync($"/v1/lessons?from={today}&to={today}")).StatusCode);
+    }
+
     [Fact]
     public async Task Ogni_dominio_carica_il_proprio_branding()
     {

@@ -287,7 +287,11 @@ public sealed class SaasTests(ApiFixture api)
         // Piano da 2 lezioni con "ci sarò" (un pacchetto è una configurazione, non una funzione dedicata)
         var planId = await NewPlan(new { name = "Test · 2 lezioni", kind = "package", amountCents = 3000, entries = 2, validityMode = "period", validFrom = InDays(-1), validUntil = InDays(60), autoAttendance = false, bookingOpensHoursBefore = 2000 });
         var packId = await Choose("stu-noemi", Seed.ClassCerchioBase, planId);
-        var lessons = await Lessons(Seed.ClassCerchioBase, fromDays: 4);
+        // Lezioni sufficienti in qualunque periodo dell'anno (le chiusure, es. a Natale, ne tolgono)
+        await api.Sql(@"insert into app.lessons (tenant_id, class_id, date, start_time, end_time)
+            select c.tenant_id, c.id, current_date + d, c.start_time, c.end_time from app.classes c, unnest(array[40, 47, 54]) d where c.id = @c
+            on conflict do nothing", new { c = Seed.ClassCerchioBase });
+        var lessons = await Lessons(Seed.ClassCerchioBase, fromDays: 4, toDays: 60);
 
         var first = await CreatedId(await noemi.PostAsJsonAsync("/v1/bookings", new { lessonId = lessons[0] }));
         await CreatedId(await noemi.PostAsJsonAsync("/v1/bookings", new { lessonId = lessons[1] }));
