@@ -8,7 +8,7 @@ namespace Oasi.Api.Tenancy;
 /// Individua la palestra dalla richiesta, in quest'ordine:
 ///   1. header X-Oasi-App (identificativo dell'app nativa):
 ///      - app con il marchio della palestra (es. it.oasimetropolitana.app): la sua palestra, sempre;
-///      - app DY DYNAMITE con scelta della palestra: la palestra indicata in X-Oasi-Tenant (slug),
+///      - app NekoAir con scelta della palestra: la palestra indicata in X-Oasi-Tenant (slug),
 ///        solo se ha scelto di comparire nell'app. Un'app con marchio ignora X-Oasi-Tenant.
 ///   2. header Origin (dominio della Web App che chiama l'API dal browser)
 ///   3. header X-Forwarded-Host (quando l'API è servita sotto il dominio della palestra)

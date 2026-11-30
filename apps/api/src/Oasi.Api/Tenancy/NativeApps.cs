@@ -7,7 +7,7 @@ namespace Oasi.Api.Tenancy;
 /// <summary>App native registrate (platform.native_apps)</summary>
 public static class NativeApps
 {
-    /// <summary>L'app indicata è quella con la scelta della palestra (DY DYNAMITE)?</summary>
+    /// <summary>L'app indicata è quella con la scelta della palestra (NekoAir)?</summary>
     public static async Task<bool> IsPicker(Db db, IMemoryCache cache, string appId)
     {
         var key = appId.Trim().ToLowerInvariant();

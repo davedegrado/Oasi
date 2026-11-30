@@ -15,7 +15,7 @@ export function demoTenant(): TenantConfig {
   } catch {
     /* storage non disponibile */
   }
-  // App nativa: palestra fissa (app con marchio) o scelta dall'utente (app DY DYNAMITE)
+  // App nativa: palestra fissa (app con marchio) o scelta dall'utente (app NekoAir)
   if (FIXED_TENANT) slug = FIXED_TENANT
   else if (TENANT_PICKER) slug = chosenTenant()
   return DEMO_TENANTS.find((t) => t.slug === slug) ?? DEMO_TENANTS[0]

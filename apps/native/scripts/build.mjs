@@ -7,7 +7,7 @@
  * Varianti (cartella flavors/):
  *   - "branded": app con il marchio di una palestra (es. oasi.json). La pubblica la palestra,
  *     con il proprio account sviluppatore (App Review Guidelines 4.2.6).
- *   - "picker": app DY DYNAMITE (dydynamite.json): un unico binario, l'utente sceglie la palestra.
+ *   - "picker": app NekoAir (nekoair.json): un unico binario, l'utente sceglie la palestra.
  *
  * Passi: 1) build della Web App con la configurazione della variante (../web → www/);
  * 2) capacitor.config.json; 3) progetti iOS/Android (rigenerati se cambia variante, perché
@@ -28,7 +28,7 @@ const name = args.find((a) => !a.startsWith('--'))
 const platforms = (args.find((a) => a.startsWith('--platforms='))?.split('=')[1] ?? 'ios,android').split(',').filter(Boolean)
 
 if (!name || !existsSync(join(root, 'flavors', `${name}.json`))) {
-  console.error('Uso: node scripts/build.mjs <variante>   (varianti: flavors/*.json, es. oasi, dydynamite)')
+  console.error('Uso: node scripts/build.mjs <variante>   (varianti: flavors/*.json, es. oasi, nekoair)')
   process.exit(1)
 }
 if (Number(process.versions.node.split('.')[0]) < 24) {

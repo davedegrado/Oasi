@@ -12,8 +12,8 @@ stesso account. Le strade ammesse, entrambe supportate:
 
 | Variante | Chi la pubblica | Cosa vede l'utente | Come l'API riconosce la palestra |
 | --- | --- | --- | --- |
-| **Con il marchio della palestra** (`kind: "branded"`, es. `flavors/oasi.json`) | **La palestra**, con il **proprio** account Apple Developer e Google Play. DY DYNAMITE prepara e carica le build come membro del suo team | Nome, icona, colori e dati della sua palestra | `X-Oasi-App: it.oasimetropolitana.app` → `platform.native_apps` (`kind = 'branded'`) |
-| **DY DYNAMITE** (`kind: "picker"`, `flavors/dydynamite.json`) | DY DYNAMITE, con il proprio account | "Trova la tua palestra", poi marchio e dati della palestra scelta; "Cambia palestra" dal menu | `X-Oasi-App: it.dydynamite.app` + `X-Oasi-Tenant: <slug>`, solo per le palestre con `listed_in_app = true` |
+| **Con il marchio della palestra** (`kind: "branded"`, es. `flavors/oasi.json`) | **La palestra**, con il **proprio** account Apple Developer e Google Play. NekoAir prepara e carica le build come membro del suo team | Nome, icona, colori e dati della sua palestra | `X-Oasi-App: it.oasimetropolitana.app` → `platform.native_apps` (`kind = 'branded'`) |
+| **NekoAir** (`kind: "picker"`, `flavors/nekoair.json`) | NekoAir, con il proprio account | "Trova la tua palestra", poi marchio e dati della palestra scelta; "Cambia palestra" dal menu | `X-Oasi-App: it.nekoair.app` + `X-Oasi-Tenant: <slug>`, solo per le palestre con `listed_in_app = true` |
 
 Un'app con marchio non può essere dirottata su un'altra palestra (`X-Oasi-Tenant` viene ignorato),
 e in ogni caso ogni API verifica che l'utente appartenga alla palestra.
@@ -21,7 +21,7 @@ e in ogni caso ogni API verifica che l'utente appartenga alla palestra.
 ### Per non essere bloccati
 
 - **Account**: ogni app con marchio va pubblicata dall'account della palestra (ente giuridico,
-  99 €/anno su Apple, con numero D-U-N-S; 25 $ una tantum su Google). Mai dall'account DY DYNAMITE.
+  99 €/anno su Apple, con numero D-U-N-S; 25 $ una tantum su Google). Mai dall'account NekoAir.
 - **Non un sito impacchettato** (4.2): l'app ha funzioni da app (accesso, notifiche push, apertura
   dei contenuti dalla notifica, tasto indietro di Android, barra di stato e splash nativi). Prima della
   revisione conviene che le push siano attive (servono i certificati di Apple e il progetto Firebase).
@@ -36,7 +36,7 @@ e in ogni caso ogni API verifica che l'utente appartenga alla palestra.
 2. Nel database registra l'app: `insert into platform.native_apps (tenant_id, platform, bundle_id, kind) values (<tenant>, 'ios', 'it.nomepalestra.app', 'branded')`.
 3. `npm run build -- <palestra>`, poi apri il progetto e pubblica dall'account della palestra.
 
-Per far comparire una palestra nell'app DY DYNAMITE: `update platform.tenants set listed_in_app = true, city = '…' where slug = '…'`.
+Per far comparire una palestra nell'app NekoAir: `update platform.tenants set listed_in_app = true, city = '…' where slug = '…'`.
 
 ## Build
 
@@ -45,7 +45,7 @@ Requisiti: **Node 24** (Capacitor 9), Android Studio per Android, Xcode su Mac p
 ```bash
 cd apps/native
 npm install
-npm run build:oasi            # oppure: npm run build:dydynamite
+npm run build:oasi            # oppure: npm run build:nekoair
 npm run open:android          # Android Studio → Run / Build → Generate Signed Bundle
 npm run open:ios              # Xcode → Product → Archive
 ```

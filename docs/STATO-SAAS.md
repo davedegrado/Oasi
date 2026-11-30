@@ -53,7 +53,7 @@ Legenda: **API** = regola applicata dal backend con persistenza, permessi e test
 | 11 | Notifiche interne con collegamento, preferenze, storico | Sì | Parziale | Push ed email non collegate |
 | 12 | Oasi tenant pilota di DY DYNAMITE, Super Admin distinto | Sì | — | |
 | 12 | Database dedicati futuri per tenant grandi | Predisposto | — | Campo `dedicated_db_ref`, non usato |
-| 12 | App iOS/Android | Sì (`X-Oasi-App`, `X-Oasi-Tenant`, CORS, `/v1/notifications/devices`) | Pronta da compilare | La Web App impacchettata con Capacitor (`apps/native`): app con il marchio della palestra, pubblicata dal suo account, oppure app DY DYNAMITE con scelta della palestra (Apple 4.2.6) |
+| 12 | App iOS/Android | Sì (`X-Oasi-App`, `X-Oasi-Tenant`, CORS, `/v1/notifications/devices`) | Pronta da compilare | La Web App impacchettata con Capacitor (`apps/native`): app con il marchio della palestra, pubblicata dal suo account, oppure app NekoAir con scelta della palestra (Apple 4.2.6) |
 
 ## 2. Cosa è cambiato rispetto al lavoro fatto sul prompt precedente
 
@@ -111,7 +111,7 @@ Casi coperti per il prompt corretto:
 
 ## 6. Migrazioni
 
-`0008`–`0018` vanno applicate in ordine. La `0018` distingue le app con marchio da quella con scelta della palestra (`native_apps.kind`, `tenants.listed_in_app`). La `0017` **elimina** quote, rate, pagamenti, stagioni e periodi (dati compresi), aggiunge validità e partecipazione automatica ai piani e il piano richiesto alle iscrizioni. La `0016` sostituisce i brani con i gruppi degli eventi: i file audio eventualmente già caricati restano nello storage e vanno rimossi a mano. La `0015` aggiungeva un'impostazione globale di scadenza, tolta dalla `0017`: ora decide la tipologia. La `0011` rende facoltativa la tipologia dei documenti (titolo libero) e aggiunge la finestra dei recuperi.
+`0008`–`0019` vanno applicate in ordine. La `0019` dà il nome definitivo all'app con la scelta della palestra: NekoAir (`it.nekoair.app`). La `0018` distingue le app con marchio da quella con scelta della palestra (`native_apps.kind`, `tenants.listed_in_app`). La `0017` **elimina** quote, rate, pagamenti, stagioni e periodi (dati compresi), aggiunge validità e partecipazione automatica ai piani e il piano richiesto alle iscrizioni. La `0016` sostituisce i brani con i gruppi degli eventi: i file audio eventualmente già caricati restano nello storage e vanno rimossi a mano. La `0015` aggiungeva un'impostazione globale di scadenza, tolta dalla `0017`: ora decide la tipologia. La `0011` rende facoltativa la tipologia dei documenti (titolo libero) e aggiunge la finestra dei recuperi.
 
  La `0010`:
 - rinomina `fee_plans.booking_hours_before` in `booking_closes_hours_before`;

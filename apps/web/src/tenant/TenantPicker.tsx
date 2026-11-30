@@ -2,7 +2,11 @@ import { useEffect, useState } from 'react'
 import { ChevronRight, MapPin, Search } from 'lucide-react'
 import { DEMO_TENANTS } from '@/data/tenants'
 import { nativeHeaders } from '@/native/app'
+import { asset } from '@/lib/assets'
 import { API_URL, DATA_SOURCE } from './config'
+
+/** Colori di NekoAir, presi dal logo */
+const NEKO = { black: '#000000', purple: '#7A2E9E', pink: '#E45AA2', mist: '#F6EEF8' }
 
 interface GymItem {
   slug: string
@@ -25,9 +29,9 @@ async function searchGyms(q: string): Promise<GymItem[]> {
 }
 
 /**
- * App DY DYNAMITE: un'unica app per tutte le palestre (App Review Guidelines 4.2.6, modello "picker").
+ * App NekoAir: un'unica app per tutte le palestre (App Review Guidelines 4.2.6, modello "picker").
  * L'utente sceglie la sua palestra; poi l'app prende marchio, colori e dati di quella palestra.
- * Colori neutri della piattaforma: nessuna palestra è ancora scelta.
+ * Colori di NekoAir (nero, viola, rosa): nessuna palestra è ancora scelta.
  */
 export function TenantPicker({ onChoose }: { onChoose: (slug: string) => void }) {
   const [q, setQ] = useState('')
@@ -48,12 +52,12 @@ export function TenantPicker({ onChoose }: { onChoose: (slug: string) => void })
   }, [q])
 
   return (
-    <div className="min-h-dvh bg-white text-[#111111]" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
-      <div className="bg-[#111111] px-5 pt-10 pb-8 text-white">
-        <p className="text-xs font-bold tracking-[0.3em] text-white/60 uppercase">DY DYNAMITE</p>
-        <h1 className="mt-2 font-display text-3xl font-extrabold">Trova la tua palestra</h1>
-        <p className="mt-2 text-sm text-white/75">Lezioni, presenze, eventi e documenti della tua palestra, in un’unica app.</p>
-        <label className="mt-6 flex items-center gap-2 rounded-2xl bg-white px-4 py-3 text-[#111111]">
+    <div className="min-h-dvh bg-white text-[#111111]">
+      <div className="px-5 pb-8 text-white" style={{ background: NEKO.black, paddingTop: 'calc(env(safe-area-inset-top) + 8px)' }}>
+        <img src={asset('images/logo-nekoair.webp')} alt="NekoAir" className="mx-auto h-auto w-full max-w-72" />
+        <h1 className="-mt-2 text-center font-display text-2xl font-extrabold">Trova la tua palestra</h1>
+        <p className="mt-1 text-center text-sm text-white/70">Lezioni, presenze, eventi e documenti della tua palestra, in un’unica app.</p>
+        <label className="mt-5 flex items-center gap-2 rounded-2xl bg-white px-4 py-3 text-[#111111]" style={{ boxShadow: `0 0 0 2px ${NEKO.purple}, 0 8px 30px -8px ${NEKO.pink}` }}>
           <Search className="size-5 shrink-0 text-[#777777]" aria-hidden />
           <span className="sr-only">Cerca per nome o città</span>
           <input
@@ -68,15 +72,15 @@ export function TenantPicker({ onChoose }: { onChoose: (slug: string) => void })
 
       <div className="mx-auto max-w-lg space-y-2 px-4 py-5">
         {error && <p className="rounded-2xl bg-[#FBE7E5] p-3 text-sm text-[#B4473F]">{error}</p>}
-        {gyms?.length === 0 && <p className="p-4 text-center text-sm text-[#777777]">Nessuna palestra trovata. Chiedi alla tua palestra se usa DY DYNAMITE.</p>}
+        {gyms?.length === 0 && <p className="p-4 text-center text-sm text-[#777777]">Nessuna palestra trovata. Chiedi alla tua palestra se usa NekoAir.</p>}
         {gyms?.map((g) => (
           <button
             key={g.slug}
             type="button"
             onClick={() => onChoose(g.slug)}
-            className="flex w-full items-center gap-3 rounded-3xl border border-[#E8E8E3] bg-white p-4 text-left transition hover:bg-[#F6F6F3]"
+            className="flex w-full items-center gap-3 rounded-3xl border border-[#EADCF0] bg-white p-4 text-left transition hover:bg-[#F6EEF8] focus-visible:outline-2 focus-visible:outline-[#7A2E9E]"
           >
-            <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-2xl bg-[#F2F2EF] font-display text-lg font-extrabold">
+            <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-2xl font-display text-lg font-extrabold" style={{ background: NEKO.mist, color: NEKO.purple }}>
               {g.logoUrl ? <img src={g.logoUrl} alt="" className="size-full object-contain p-1" /> : g.name.slice(0, 1)}
             </span>
             <span className="min-w-0 flex-1">
@@ -87,7 +91,7 @@ export function TenantPicker({ onChoose }: { onChoose: (slug: string) => void })
                 </span>
               )}
             </span>
-            <ChevronRight className="size-5 text-[#999999]" aria-hidden />
+            <ChevronRight className="size-5" style={{ color: NEKO.pink }} aria-hidden />
           </button>
         ))}
       </div>

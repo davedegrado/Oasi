@@ -115,7 +115,7 @@ begin
   insert into platform.native_apps (tenant_id, platform, bundle_id, status)
   values (t, 'android', 'it.oasimetropolitana.app', 'draft')
   on conflict (bundle_id) do nothing;
-  -- Oasi compare anche nell'app DY DYNAMITE (scelta della palestra)
+  -- Oasi compare anche nell'app NekoAir (scelta della palestra)
   update platform.tenants set listed_in_app = true, city = 'Modena' where id = t;
 
   -- ── Documenti: per Oasi ogni tipologia chiede la data di scadenza ──

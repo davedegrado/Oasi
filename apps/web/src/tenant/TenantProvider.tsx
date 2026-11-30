@@ -9,7 +9,7 @@ import { TenantPicker } from './TenantPicker'
 export function TenantProvider({ children }: { children: ReactNode }) {
   const [config, setConfig] = useState<TenantConfig | null>(() => (DATA_SOURCE === 'demo' ? demoTenant() : null))
   const [error, setError] = useState<string | null>(null)
-  // App DY DYNAMITE: finché l'utente non sceglie la palestra si mostra l'elenco
+  // App NekoAir: finché l'utente non sceglie la palestra si mostra l'elenco
   const [needsChoice, setNeedsChoice] = useState(() => TENANT_PICKER && !chosenTenant())
 
   useEffect(() => {

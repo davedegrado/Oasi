@@ -3,11 +3,11 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "App iOS e Android: la Web App impacchettata con Capacitor, in più varianti (una per palestra con il suo marchio, più l'app DY DYNAMITE con la scelta della palestra)",
+  "description": "App iOS e Android: la Web App impacchettata con Capacitor, in più varianti (una per palestra con il suo marchio, più l'app NekoAir con la scelta della palestra)",
   "scripts": {
     "build": "node scripts/build.mjs",
     "build:oasi": "node scripts/build.mjs oasi",
-    "build:dydynamite": "node scripts/build.mjs dydynamite",
+    "build:nekoair": "node scripts/build.mjs nekoair",
     "open:ios": "cap open ios",
     "open:android": "cap open android"
   },

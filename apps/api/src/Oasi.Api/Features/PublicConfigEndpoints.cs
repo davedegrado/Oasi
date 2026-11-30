@@ -37,7 +37,7 @@ public static class PublicConfigEndpoints
             });
         });
 
-        // App DY DYNAMITE: elenco delle palestre che hanno scelto di comparire nell'app (ricerca per nome o città)
+        // App NekoAir: elenco delle palestre che hanno scelto di comparire nell'app (ricerca per nome o città)
         g.MapGet("/tenants", async (HttpContext ctx, Db db, Microsoft.Extensions.Caching.Memory.IMemoryCache cache, string? q) =>
         {
             var appId = ctx.Request.Headers["X-Oasi-App"].ToString();

@@ -1,0 +1,14 @@
+{
+  "$comment": "App NekoAir: un unico binario per tutte le palestre che scelgono di comparire nell'app (modello 'picker' ammesso da Apple, 4.2.6). La pubblica NekoAir con il proprio account.",
+  "kind": "picker",
+  "appId": "it.nekoair.app",
+  "appName": "NekoAir",
+  "icon": "flavors/assets/nekoair-icon.png",
+  "iconBackground": "#000000",
+  "splashBackground": "#000000",
+  "store": {
+    "publisher": "NekoAir (account sviluppatore della piattaforma)",
+    "appleTeamId": "",
+    "googlePlayAccount": ""
+  }
+}

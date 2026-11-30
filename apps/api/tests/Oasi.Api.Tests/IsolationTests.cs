@@ -35,16 +35,16 @@ public sealed class IsolationTests(ApiFixture api)
         Assert.NotEqual(HttpStatusCode.OK, (await MobileApp("com.esempio.sconosciuta", Seed.Giulia).GetAsync($"/v1/lessons?from={today}&to={today}")).StatusCode);
     }
 
-    /// <summary>App DY DYNAMITE: un'unica app per tutte le palestre, la palestra scelta arriva in X-Oasi-Tenant</summary>
+    /// <summary>App NekoAir: un'unica app per tutte le palestre, la palestra scelta arriva in X-Oasi-Tenant</summary>
     private HttpClient PickerApp(string? tenantSlug, Guid? userId = null)
     {
-        var client = MobileApp("it.dydynamite.app", userId);
+        var client = MobileApp("it.nekoair.app", userId);
         if (tenantSlug is not null) client.DefaultRequestHeaders.Add("X-Oasi-Tenant", tenantSlug);
         return client;
     }
 
     [Fact]
-    public async Task App_DY_DYNAMITE_fa_scegliere_solo_le_palestre_presenti_nell_app()
+    public async Task App_NekoAir_fa_scegliere_solo_le_palestre_presenti_nell_app()
     {
         // Elenco delle palestre: Oasi ha scelto di comparire, Studio Prova no
         var list = await PickerApp(null).GetFromJsonAsync<JsonElement[]>("/v1/public/tenants?q=mod");

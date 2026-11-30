@@ -8,6 +8,6 @@ interface ImportMetaEnv {
   readonly VITE_NATIVE_APP_ID?: string
   /** App con il marchio di una palestra: la sua palestra (slug) */
   readonly VITE_TENANT_SLUG?: string
-  /** App DY DYNAMITE: l'utente sceglie la palestra */
+  /** App NekoAir: l'utente sceglie la palestra */
   readonly VITE_TENANT_PICKER?: string
 }
