@@ -1,0 +1,41 @@
+name: Database di prova (Supabase)
+
+# Applica al database di prova le migrazioni non ancora eseguite (e, se richiesto, i dati dimostrativi).
+# Si avvia a mano: Actions → "Database di prova (Supabase)" → Run workflow.
+# Segreti del repository (Settings → Secrets and variables → Actions):
+#   STAGING_DATABASE_URL       Supabase → Connect → "Session pooler" (con la password del database al posto di [YOUR-PASSWORD])
+#   STAGING_OASI_API_PASSWORD  password a scelta per il ruolo con cui si collegherà l'API (la stessa andrà su Railway)
+on:
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: "Carica anche i dati dimostrativi (Oasi e Studio Prova), solo la prima volta"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-staging
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Controllo dei segreti
+        env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+          OASI_API_PASSWORD: ${{ secrets.STAGING_OASI_API_PASSWORD }}
+        run: |
+          [ -n "$DATABASE_URL" ] || { echo "::error::Manca il segreto STAGING_DATABASE_URL"; exit 1; }
+          [ -n "$OASI_API_PASSWORD" ] || { echo "::error::Manca il segreto STAGING_OASI_API_PASSWORD"; exit 1; }
+      - name: Client PostgreSQL
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client >/dev/null && psql --version
+      - name: Migrazioni
+        env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+          OASI_API_PASSWORD: ${{ secrets.STAGING_OASI_API_PASSWORD }}
+        run: bash db/deploy/migrate.sh ${{ inputs.seed && '--seed' || '' }}
