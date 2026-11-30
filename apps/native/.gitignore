@@ -1,0 +1,8 @@
+node_modules/
+# Generati dallo script di build per la variante scelta (non si modificano a mano)
+www/
+ios/
+android/
+resources/
+capacitor.config.json
+.variant

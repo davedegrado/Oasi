@@ -5,9 +5,9 @@ Piattaforma gestionale per associazioni, palestre e scuole: un unico codice e un
 | Cartella | Contenuto | Stato |
 | --- | --- | --- |
 | [`apps/web`](apps/web) | Web App / PWA React + TypeScript + Vite + Tailwind | Completa in modalità demo; white-label da configurazione; collegamento alle API in corso |
-| [`apps/api`](apps/api) | API ASP.NET Core (.NET 10) multi-tenant | Core, calendario, presenze, iscrizioni, recuperi con diritto residuo, piani scelti dagli atleti con "ci sarò", agonismo, documenti, eventi, app native (X-Oasi-App), Super Admin — 54 test |
+| [`apps/api`](apps/api) | API ASP.NET Core (.NET 10) multi-tenant | Core, calendario, presenze, iscrizioni, recuperi con diritto residuo, piani scelti dagli atleti con "ci sarò", agonismo, documenti, eventi, app native (con marchio o con scelta della palestra), Super Admin — 56 test |
 | [`db`](db) | Migrazioni PostgreSQL/Supabase con Row Level Security, seed, test di isolamento | Pronto |
-| [`apps/mobile`](apps/mobile) | App iOS/Android React Native (Expo) sulle stesse API; riusa il dominio della Web App | Prima versione: atleta, insegnante, amministrazione; modalità demo e API |
+| [`apps/native`](apps/native) | App iOS/Android: la Web App impacchettata con Capacitor, con il marchio di ogni palestra o come app DY DYNAMITE con la scelta della palestra | Varianti e build pronte; pubblicazione negli store da fare |
 
 Stato del lavoro, verifiche e decisioni aperte: [`docs/STATO-SAAS.md`](docs/STATO-SAAS.md).
 

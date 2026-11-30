@@ -6,7 +6,10 @@ namespace Oasi.Api.Tenancy;
 
 /// <summary>
 /// Individua la palestra dalla richiesta, in quest'ordine:
-///   1. header X-Oasi-App (identificativo dell'app nativa, es. it.oasimetropolitana.app)
+///   1. header X-Oasi-App (identificativo dell'app nativa):
+///      - app con il marchio della palestra (es. it.oasimetropolitana.app): la sua palestra, sempre;
+///      - app DY DYNAMITE con scelta della palestra: la palestra indicata in X-Oasi-Tenant (slug),
+///        solo se ha scelto di comparire nell'app. Un'app con marchio ignora X-Oasi-Tenant.
 ///   2. header Origin (dominio della Web App che chiama l'API dal browser)
 ///   3. header X-Forwarded-Host (quando l'API è servita sotto il dominio della palestra)
 ///   4. header Host
@@ -24,10 +27,19 @@ public sealed class TenantResolutionMiddleware(RequestDelegate next, IMemoryCach
 
     private async Task<ResolvedTenant?> Resolve(HttpContext ctx, Db db)
     {
-        var appId = ctx.Request.Headers["X-Oasi-App"].ToString();
+        var appId = ctx.Request.Headers["X-Oasi-App"].ToString().Trim().ToLowerInvariant();
         if (!string.IsNullOrWhiteSpace(appId))
-            return await Lookup(db, "app", appId.Trim().ToLowerInvariant(),
-                "select t.id, t.slug, t.status from platform.native_apps a join platform.tenants t on t.id = a.tenant_id where lower(a.bundle_id) = @key");
+        {
+            if (await NativeApps.IsPicker(db, cache, appId))
+            {
+                var slug = ctx.Request.Headers["X-Oasi-Tenant"].ToString().Trim().ToLowerInvariant();
+                if (slug.Length == 0) return null;
+                return await Lookup(db, "picker", slug,
+                    "select t.id, t.slug, t.status from platform.tenants t where t.slug = @key and t.listed_in_app and t.status in ('active', 'trial')");
+            }
+            return await Lookup(db, "app", appId,
+                "select t.id, t.slug, t.status from platform.native_apps a join platform.tenants t on t.id = a.tenant_id where lower(a.bundle_id) = @key and a.kind = 'branded'");
+        }
 
         foreach (var host in CandidateHosts(ctx))
         {

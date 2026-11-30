@@ -35,6 +35,70 @@ public sealed class IsolationTests(ApiFixture api)
         Assert.NotEqual(HttpStatusCode.OK, (await MobileApp("com.esempio.sconosciuta", Seed.Giulia).GetAsync($"/v1/lessons?from={today}&to={today}")).StatusCode);
     }
 
+    /// <summary>App DY DYNAMITE: un'unica app per tutte le palestre, la palestra scelta arriva in X-Oasi-Tenant</summary>
+    private HttpClient PickerApp(string? tenantSlug, Guid? userId = null)
+    {
+        var client = MobileApp("it.dydynamite.app", userId);
+        if (tenantSlug is not null) client.DefaultRequestHeaders.Add("X-Oasi-Tenant", tenantSlug);
+        return client;
+    }
+
+    [Fact]
+    public async Task App_DY_DYNAMITE_fa_scegliere_solo_le_palestre_presenti_nell_app()
+    {
+        // Elenco delle palestre: Oasi ha scelto di comparire, Studio Prova no
+        var list = await PickerApp(null).GetFromJsonAsync<JsonElement[]>("/v1/public/tenants?q=mod");
+        var oasi = Assert.Single(list!);
+        Assert.Equal("oasi-metropolitana", oasi.GetProperty("slug").GetString());
+        Assert.Equal("Modena", oasi.GetProperty("city").GetString());
+        Assert.Empty((await PickerApp(null).GetFromJsonAsync<JsonElement[]>("/v1/public/tenants?q=prova"))!);
+        // L'elenco esiste solo nell'app con la scelta della palestra
+        Assert.Equal(HttpStatusCode.NotFound, (await MobileApp("it.oasimetropolitana.app").GetAsync("/v1/public/tenants")).StatusCode);
+
+        // Palestra scelta: marchio e dati di quella palestra
+        var config = await PickerApp("oasi-metropolitana").GetFromJsonAsync<JsonElement>("/v1/public/tenant-config");
+        Assert.Equal("Oasi Metropolitana", config.GetProperty("branding").GetProperty("appName").GetString());
+        var me = await PickerApp("oasi-metropolitana", Seed.Giulia).GetFromJsonAsync<JsonElement>("/v1/me");
+        Assert.Equal(ApiFixture.Id("oasi:member:stu-giulia"), me.GetProperty("current").GetProperty("memberId").GetGuid());
+        // Una palestra non presente nell'app, o nessuna scelta: nessuna palestra
+        Assert.NotEqual(HttpStatusCode.OK, (await PickerApp("studio-prova").GetAsync("/v1/public/tenant-config")).StatusCode);
+        Assert.NotEqual(HttpStatusCode.OK, (await PickerApp(null).GetAsync("/v1/public/tenant-config")).StatusCode);
+        // L'app con il marchio di Oasi non può essere dirottata su un'altra palestra
+        var branded = MobileApp("it.oasimetropolitana.app");
+        branded.DefaultRequestHeaders.Add("X-Oasi-Tenant", "studio-prova");
+        Assert.Equal("Oasi Metropolitana", (await branded.GetFromJsonAsync<JsonElement>("/v1/public/tenant-config")).GetProperty("branding").GetProperty("appName").GetString());
+        // L'utente di Oasi che sceglie un'altra palestra non vede i suoi dati
+        await api.Sql("update platform.tenants set listed_in_app = true where slug = 'studio-prova'");
+        try { Assert.NotEqual(HttpStatusCode.OK, (await PickerApp("studio-prova", Seed.Giulia).GetAsync("/v1/lessons")).StatusCode); }
+        finally { await api.Sql("update platform.tenants set listed_in_app = false where slug = 'studio-prova'"); }
+    }
+
+    [Fact]
+    public async Task Web_App_dentro_l_app_nativa_ammessa_dal_CORS_e_registrazione_del_telefono_per_le_push()
+    {
+        foreach (var origin in new[] { "capacitor://localhost", "https://localhost" })
+        {
+            var req = new HttpRequestMessage(HttpMethod.Options, "/v1/me");
+            req.Headers.Add("Origin", origin);
+            req.Headers.Add("Access-Control-Request-Method", "GET");
+            req.Headers.Add("Access-Control-Request-Headers", "authorization,x-oasi-app");
+            var res = await api.CreateClient().SendAsync(req);
+            Assert.Equal(origin, res.Headers.GetValues("Access-Control-Allow-Origin").Single());
+        }
+        var evil = new HttpRequestMessage(HttpMethod.Options, "/v1/me");
+        evil.Headers.Add("Origin", "https://sito-qualunque.example");
+        evil.Headers.Add("Access-Control-Request-Method", "GET");
+        Assert.False((await api.CreateClient().SendAsync(evil)).Headers.Contains("Access-Control-Allow-Origin"));
+
+        // Il telefono registra il suo token per le notifiche; uscendo lo toglie
+        var giulia = MobileApp("it.oasimetropolitana.app", Seed.Giulia);
+        Assert.Equal(HttpStatusCode.NoContent, (await giulia.PostAsJsonAsync("/v1/notifications/devices", new { platform = "ios", token = "tok-test-123" })).StatusCode);
+        Assert.Equal(1L, await api.Scalar<long>("select count(*) from app.device_tokens d join platform.native_apps a on a.id = d.native_app_id where d.token = 'tok-test-123' and a.bundle_id = 'it.oasimetropolitana.app'"));
+        Assert.Equal(HttpStatusCode.BadRequest, (await giulia.PostAsJsonAsync("/v1/notifications/devices", new { platform = "symbian", token = "x" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await giulia.DeleteAsync("/v1/notifications/devices/tok-test-123")).StatusCode);
+        Assert.Equal(0L, await api.Scalar<long>("select count(*) from app.device_tokens where token = 'tok-test-123'"));
+    }
+
     [Fact]
     public async Task Ogni_dominio_carica_il_proprio_branding()
     {

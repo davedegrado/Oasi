@@ -1,0 +1,15 @@
+{
+  "$comment": "App con il marchio di Oasi Metropolitana. La pubblica Oasi con il proprio account Apple Developer e Google Play (App Review Guidelines 4.2.6); DY DYNAMITE prepara le build come membro del team.",
+  "kind": "branded",
+  "appId": "it.oasimetropolitana.app",
+  "appName": "Oasi Metropolitana",
+  "tenantSlug": "oasi-metropolitana",
+  "icon": "../web/public/icons/icon-512.png",
+  "iconBackground": "#FFFFFF",
+  "splashBackground": "#FFFFFF",
+  "store": {
+    "publisher": "Oasi Metropolitana ASD (account sviluppatore della palestra)",
+    "appleTeamId": "",
+    "googlePlayAccount": ""
+  }
+}

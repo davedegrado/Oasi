@@ -1,0 +1,27 @@
+{
+  "name": "oasi-native",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "App iOS e Android: la Web App impacchettata con Capacitor, in più varianti (una per palestra con il suo marchio, più l'app DY DYNAMITE con la scelta della palestra)",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:oasi": "node scripts/build.mjs oasi",
+    "build:dydynamite": "node scripts/build.mjs dydynamite",
+    "open:ios": "cap open ios",
+    "open:android": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.0.0",
+    "@capacitor/app": "9.0.2",
+    "@capacitor/core": "9.0.0",
+    "@capacitor/ios": "9.0.0",
+    "@capacitor/push-notifications": "9.0.2",
+    "@capacitor/splash-screen": "9.0.2",
+    "@capacitor/status-bar": "9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "4.0.0",
+    "@capacitor/cli": "9.0.0"
+  }
+}

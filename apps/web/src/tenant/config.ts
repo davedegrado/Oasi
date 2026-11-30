@@ -1,5 +1,6 @@
 import { DEMO_TENANTS, PLATFORM_DEFAULTS } from '@/data/tenants'
 import type { TenantConfig } from './types'
+import { FIXED_TENANT, TENANT_PICKER, chosenTenant, nativeHeaders } from '@/native/app'
 
 /** "demo" = dati locali (default); "api" = backend ASP.NET Core (VITE_API_URL) */
 export const DATA_SOURCE: 'demo' | 'api' = import.meta.env.VITE_DATA_SOURCE === 'api' ? 'api' : 'demo'
@@ -14,6 +15,9 @@ export function demoTenant(): TenantConfig {
   } catch {
     /* storage non disponibile */
   }
+  // App nativa: palestra fissa (app con marchio) o scelta dall'utente (app DY DYNAMITE)
+  if (FIXED_TENANT) slug = FIXED_TENANT
+  else if (TENANT_PICKER) slug = chosenTenant()
   return DEMO_TENANTS.find((t) => t.slug === slug) ?? DEMO_TENANTS[0]
 }
 
@@ -41,7 +45,7 @@ interface ApiTenantConfig {
 
 /** Legge la configurazione del tenant dal backend (individuato dal dominio della pagina) */
 export async function fetchTenantConfig(): Promise<TenantConfig> {
-  const res = await fetch(`${API_URL}/v1/public/tenant-config`, { credentials: 'omit' })
+  const res = await fetch(`${API_URL}/v1/public/tenant-config`, { credentials: 'omit', headers: nativeHeaders() })
   if (!res.ok) throw new Error(`Configurazione non disponibile (${res.status})`)
   const data = (await res.json()) as ApiTenantConfig
   const b = data.branding

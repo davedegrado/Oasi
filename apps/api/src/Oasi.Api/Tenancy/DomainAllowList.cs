@@ -21,9 +21,13 @@ public sealed class DomainAllowList
         Instance = this;
     }
 
+    /// <summary>Origini delle app native (Capacitor): la Web App gira dentro l'app, su iOS e su Android</summary>
+    public static readonly string[] NativeAppOrigins = ["capacitor://localhost", "https://localhost"];
+
     public bool IsAllowed(string origin)
     {
         if (_extra.Contains(origin, StringComparer.OrdinalIgnoreCase)) return true;
+        if (NativeAppOrigins.Contains(origin, StringComparer.OrdinalIgnoreCase)) return true;
         if (!Uri.TryCreate(origin, UriKind.Absolute, out var uri)) return false;
         if (DateTime.UtcNow - _loadedAt > TimeSpan.FromMinutes(1)) Reload();
         return _hosts.Contains(uri.Host.ToLowerInvariant());

@@ -9,6 +9,7 @@ public static class NotificationEndpoints
     public sealed record NotificationDto(Guid Id, string Category, string Title, string Body, string? Link, DateTime CreatedAt, bool Read, string DeliveryStatus);
     public sealed record PreferencesInput(string[] MutedCategories);
     public sealed record ReadInput(Guid[] Ids);
+    public sealed record DeviceInput(string Platform, string Token);
 
     public static void Map(WebApplication app)
     {
@@ -29,6 +30,33 @@ public static class NotificationEndpoints
             await db.InTenant(m.TenantId, m.UserId, (c, tx) => c.ExecuteAsync(
                 "update app.notification_deliveries set status = 'read', read_at = now() where user_id = @user and notification_id = any(@ids)",
                 new { user = m.UserId, ids = input.Ids }, tx));
+            return Results.NoContent();
+        });
+
+        // App native: il telefono registra il proprio token per le notifiche push (APNs/FCM).
+        // L'invio delle push richiede le credenziali di Apple e Google sul server.
+        g.MapPost("/devices", async (HttpContext ctx, Db db, DeviceInput input) =>
+        {
+            if (input.Platform is not ("ios" or "android")) throw ApiException.Invalid("Piattaforma non valida.");
+            if (string.IsNullOrWhiteSpace(input.Token) || input.Token.Length > 4096) throw ApiException.Invalid("Token non valido.");
+            var m = ctx.Member();
+            var appId = ctx.Request.Headers["X-Oasi-App"].ToString().Trim().ToLowerInvariant();
+            var nativeApp = appId.Length == 0 ? null
+                : await db.Platform((c, tx) => c.ExecuteScalarAsync<Guid?>("select id from platform.native_apps where lower(bundle_id) = @appId", new { appId }, tx));
+            await db.InTenant(m.TenantId, m.UserId, (c, tx) => c.ExecuteAsync(@"
+                insert into app.device_tokens (tenant_id, user_id, native_app_id, platform, token)
+                values (app.current_tenant(), @user, @nativeApp, @Platform, @Token)
+                on conflict (tenant_id, token) do update set user_id = excluded.user_id, native_app_id = excluded.native_app_id, platform = excluded.platform",
+                new { user = m.UserId, nativeApp, input.Platform, input.Token }, tx));
+            return Results.NoContent();
+        });
+
+        // Uscita dall'app: il telefono non riceve più le notifiche di questo utente
+        g.MapDelete("/devices/{token}", async (HttpContext ctx, Db db, string token) =>
+        {
+            var m = ctx.Member();
+            await db.InTenant(m.TenantId, m.UserId, (c, tx) => c.ExecuteAsync(
+                "delete from app.device_tokens where token = @token and user_id = @user", new { token, user = m.UserId }, tx));
             return Results.NoContent();
         });
 

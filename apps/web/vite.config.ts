@@ -11,7 +11,8 @@ export default defineConfig(({ mode }) => {
   const p = rel ? '' : '/'
   return {
   // mode 'artifact': build statica con percorsi relativi, senza service worker
-  base: mode === 'artifact' || mode === 'pages' ? './' : '/',
+  // mode 'native': la Web App dentro l'app iOS/Android (Capacitor), file locali e niente service worker
+  base: mode === 'artifact' || mode === 'pages' || mode === 'native' ? './' : '/',
   build: {
     chunkSizeWarningLimit: 800,
   },
@@ -22,7 +23,7 @@ export default defineConfig(({ mode }) => {
     react(),
     tailwindcss(),
     VitePWA({
-      disable: mode === 'artifact',
+      disable: mode === 'artifact' || mode === 'native',
       registerType: 'prompt',
       injectRegister: false,
       includeAssets: ['icons/favicon-32.png', 'icons/apple-touch-icon.png', 'images/logo-oasi.webp'],

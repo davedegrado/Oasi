@@ -25,6 +25,8 @@ public static class PublicConfigEndpoints
                 (await c.QueryAsync<DisciplineDto>("select id, slug, name, color, icon, apparatus, has_figure_archive from app.disciplines where is_active order by position, name", transaction: tx)).ToList(),
                 (await c.QueryAsync<LevelDto>("select id, name, rank from app.levels order by rank", transaction: tx)).ToList()));
             ctx.Response.Headers.CacheControl = "public, max-age=60";
+            // La palestra può dipendere dagli header dell'app nativa, non solo dal dominio
+            ctx.Response.Headers.Vary = "Origin, X-Oasi-App, X-Oasi-Tenant";
             return Results.Ok(new
             {
                 tenant = new { id = tenant.Id, slug = tenant.Slug, status = tenant.Status },
@@ -33,6 +35,22 @@ public static class PublicConfigEndpoints
                 disciplines,
                 levels,
             });
+        });
+
+        // App DY DYNAMITE: elenco delle palestre che hanno scelto di comparire nell'app (ricerca per nome o città)
+        g.MapGet("/tenants", async (HttpContext ctx, Db db, Microsoft.Extensions.Caching.Memory.IMemoryCache cache, string? q) =>
+        {
+            var appId = ctx.Request.Headers["X-Oasi-App"].ToString();
+            if (!await NativeApps.IsPicker(db, cache, appId))
+                throw new ApiException(404, "not_found", "Elenco disponibile solo nell'app con la scelta della palestra.");
+            var term = (q ?? "").Trim();
+            var rows = await db.Platform((c, tx) => c.QueryAsync<(string Slug, string Name, string? City)>(@"
+                select t.slug, t.display_name, t.city from platform.tenants t
+                where t.listed_in_app and t.status in ('active', 'trial')
+                  and (@term = '' or t.display_name ilike '%' || @term || '%' or t.city ilike '%' || @term || '%')
+                order by t.display_name limit 30", new { term }, tx));
+            ctx.Response.Headers.CacheControl = "public, max-age=60";
+            return Results.Ok(rows.Select(r => new { slug = r.Slug, name = r.Name, city = r.City }));
         });
 
         // Manifest PWA specifico del tenant: nome, colori e icone diversi per ogni palestra

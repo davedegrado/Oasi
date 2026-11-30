@@ -12,6 +12,7 @@ import { ROLE_HOME } from '@/context/demo-context'
 import { useTenant } from '@/hooks/useTenant'
 import { DEMO_TENANTS } from '@/data/tenants'
 import { DATA_SOURCE } from '@/tenant/config'
+import { FIXED_TENANT, TENANT_PICKER } from '@/native/app'
 import { ROLE_LABEL } from '@/lib/labels'
 import { cn, fullName } from '@/lib/utils'
 
@@ -28,7 +29,7 @@ export function RoleSwitcher({ open, onOpenChange }: { open: boolean; onOpenChan
   const { toast } = useToast()
   const navigate = useNavigate()
   const [confirmReset, setConfirmReset] = useState(false)
-  const { config, previewBrand } = useTenant()
+  const { config, previewBrand, changeGym } = useTenant()
 
   const choose = (role: Role) => {
     selectRole(role)
@@ -93,7 +94,26 @@ export function RoleSwitcher({ open, onOpenChange }: { open: boolean; onOpenChan
         </div>
       )}
 
-      {DATA_SOURCE === 'demo' && (
+      {TENANT_PICKER && (
+        <div className="mt-5 flex items-center justify-between gap-3 rounded-3xl bg-cipria-50 p-4">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-ink-muted">La tua palestra</p>
+            <p className="truncate font-semibold text-ink">{config.appName}</p>
+          </div>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              onOpenChange(false)
+              changeGym()
+            }}
+          >
+            Cambia palestra
+          </Button>
+        </div>
+      )}
+
+      {DATA_SOURCE === 'demo' && !FIXED_TENANT && !TENANT_PICKER && (
         <div className="mt-5">
           <Label htmlFor="brand-select">Anteprima marchio (white-label)</Label>
           <Select
