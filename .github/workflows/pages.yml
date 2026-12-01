@@ -7,7 +7,8 @@ name: Demo su GitHub Pages
 # 404.html è la pagina della versione ufficiale: GitHub Pages la usa per ogni indirizzo /app/gyms/... 
 on:
   push:
-    branches: [claude/oasi-webapp-dev-4ndda8, main]
+    # Solo questo ramo può pubblicare (regola dell'ambiente github-pages): da main la pubblicazione fallirebbe
+    branches: [claude/oasi-webapp-dev-4ndda8]
     paths: ["apps/web/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
