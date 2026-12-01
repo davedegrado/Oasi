@@ -41,7 +41,8 @@ public static class PublicConfigEndpoints
         g.MapGet("/tenants", async (HttpContext ctx, Db db, Microsoft.Extensions.Caching.Memory.IMemoryCache cache, string? q) =>
         {
             var appId = ctx.Request.Headers["X-Oasi-App"].ToString();
-            if (!await NativeApps.IsPicker(db, cache, appId))
+            var fromPlatform = PlatformOrigins.IsPlatform(ctx);
+            if (!fromPlatform && !await NativeApps.IsPicker(db, cache, appId))
                 throw new ApiException(404, "not_found", "Elenco disponibile solo nell'app con la scelta della palestra.");
             var term = (q ?? "").Trim();
             var rows = await db.Platform((c, tx) => c.QueryAsync<(string Slug, string Name, string? City)>(@"

@@ -49,6 +49,7 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
             ["Auth:JwtSecret"] = JwtSecret,
             ["Auth:SupabaseUrl"] = null,
             ["Jobs:Enabled"] = "false",
+            ["Platform:Origins:0"] = "https://piattaforma.example",
         }));
     }
 

@@ -74,6 +74,37 @@ public sealed class IsolationTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Web_App_della_piattaforma_sceglie_la_palestra_dal_percorso()
+    {
+        HttpClient Platform(string? slug, Guid? user = null)
+        {
+            var c = api.For("piattaforma.example", user);
+            if (slug is not null) c.DefaultRequestHeaders.Add("X-Oasi-Tenant", slug);
+            return c;
+        }
+        // Palestre ospitate: qualunque palestra attiva, indicata nel percorso (/gyms/<slug>)
+        Assert.Equal("Oasi Metropolitana", (await Platform("oasi-metropolitana").GetFromJsonAsync<JsonElement>("/v1/public/tenant-config")).GetProperty("branding").GetProperty("appName").GetString());
+        Assert.Equal(HttpStatusCode.OK, (await Platform("studio-prova").GetAsync("/v1/public/tenant-config")).StatusCode);
+        Assert.NotEqual(HttpStatusCode.OK, (await Platform("non-esiste").GetAsync("/v1/public/tenant-config")).StatusCode);
+        // Elenco delle palestre per la pagina di scelta
+        Assert.NotEmpty((await Platform(null).GetFromJsonAsync<JsonElement[]>("/v1/public/tenants"))!);
+        // CORS ammesso per l'origine della piattaforma
+        var req = new HttpRequestMessage(HttpMethod.Options, "/v1/me");
+        req.Headers.Add("Origin", "https://piattaforma.example");
+        req.Headers.Add("Access-Control-Request-Method", "GET");
+        req.Headers.Add("Access-Control-Request-Headers", "authorization,x-oasi-tenant");
+        Assert.Equal("https://piattaforma.example", (await api.CreateClient().SendAsync(req)).Headers.GetValues("Access-Control-Allow-Origin").Single());
+        // L'utente vede i dati della sua palestra, non di un'altra
+        var me = await Platform("oasi-metropolitana", Seed.Giulia).GetFromJsonAsync<JsonElement>("/v1/me");
+        Assert.Equal(ApiFixture.Id("oasi:member:stu-giulia"), me.GetProperty("current").GetProperty("memberId").GetGuid());
+        Assert.NotEqual(HttpStatusCode.OK, (await Platform("studio-prova", Seed.Giulia).GetAsync("/v1/lessons")).StatusCode);
+        // Da un altro sito X-Oasi-Tenant non conta
+        var other = api.For("sito-qualunque.example");
+        other.DefaultRequestHeaders.Add("X-Oasi-Tenant", "oasi-metropolitana");
+        Assert.NotEqual(HttpStatusCode.OK, (await other.GetAsync("/v1/public/tenant-config")).StatusCode);
+    }
+
+    [Fact]
     public async Task Web_App_dentro_l_app_nativa_ammessa_dal_CORS_e_registrazione_del_telefono_per_le_push()
     {
         foreach (var origin in new[] { "capacitor://localhost", "https://localhost" })

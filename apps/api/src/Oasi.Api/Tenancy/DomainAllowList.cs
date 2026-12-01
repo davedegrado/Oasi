@@ -17,7 +17,7 @@ public sealed class DomainAllowList
     public DomainAllowList(Db db, IConfiguration config)
     {
         _db = db;
-        _extra = config.GetSection("Cors:ExtraOrigins").Get<string[]>() ?? [];
+        _extra = [.. config.GetSection("Cors:ExtraOrigins").Get<string[]>() ?? [], .. PlatformOrigins.Read(config)];
         Instance = this;
     }
 

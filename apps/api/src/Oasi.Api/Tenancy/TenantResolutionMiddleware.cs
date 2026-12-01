@@ -10,9 +10,10 @@ namespace Oasi.Api.Tenancy;
 ///      - app con il marchio della palestra (es. it.oasimetropolitana.app): la sua palestra, sempre;
 ///      - app NekoAir con scelta della palestra: la palestra indicata in X-Oasi-Tenant (slug),
 ///        solo se ha scelto di comparire nell'app. Un'app con marchio ignora X-Oasi-Tenant.
-///   2. header Origin (dominio della Web App che chiama l'API dal browser)
-///   3. header X-Forwarded-Host (quando l'API è servita sotto il dominio della palestra)
-///   4. header Host
+///   2. Web App della piattaforma (Origin in Platform:Origins) + X-Oasi-Tenant (slug)
+///   3. header Origin (dominio della Web App che chiama l'API dal browser)
+///   4. header X-Forwarded-Host (quando l'API è servita sotto il dominio della palestra)
+///   5. header Host
 /// Il risultato è solo un'indicazione: ogni endpoint protetto verifica poi che
 /// l'utente autenticato appartenga davvero a quel tenant.
 /// </summary>
@@ -41,6 +42,15 @@ public sealed class TenantResolutionMiddleware(RequestDelegate next, IMemoryCach
             }
             return await Lookup(db, "app", appId,
                 "select t.id, t.slug, t.status from platform.native_apps a join platform.tenants t on t.id = a.tenant_id where lower(a.bundle_id) = @key and a.kind = 'branded'");
+        }
+
+        // Web App della piattaforma (palestre ospitate, /gyms/<slug>): la palestra è indicata in X-Oasi-Tenant
+        if (PlatformOrigins.IsPlatform(ctx))
+        {
+            var slug = ctx.Request.Headers["X-Oasi-Tenant"].ToString().Trim().ToLowerInvariant();
+            if (slug.Length > 0)
+                return await Lookup(db, "platform", slug,
+                    "select t.id, t.slug, t.status from platform.tenants t where t.slug = @key and t.status in ('active', 'trial')");
         }
 
         foreach (var host in CandidateHosts(ctx))

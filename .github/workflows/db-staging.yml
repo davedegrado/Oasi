@@ -5,6 +5,7 @@ name: Database di prova (Supabase)
 # Segreti del repository (Settings → Secrets and variables → Actions):
 #   STAGING_DATABASE_URL       Supabase → Connect → "Session pooler" (con la password del database al posto di [YOUR-PASSWORD])
 #   STAGING_OASI_API_PASSWORD  password a scelta per il ruolo con cui si collegherà l'API (la stessa andrà su Railway)
+#   STAGING_DEMO_PASSWORD      password degli account di prova (atleti, insegnanti, segreteria) per la versione "ufficiale"
 on:
   workflow_dispatch:
     inputs:
@@ -12,6 +13,10 @@ on:
         description: "Carica anche i dati dimostrativi (Oasi e Studio Prova), solo la prima volta"
         type: boolean
         default: true
+      demo_accounts:
+        description: "Crea o aggiorna gli account di prova (serve il segreto STAGING_DEMO_PASSWORD)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -39,3 +44,11 @@ jobs:
           DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
           OASI_API_PASSWORD: ${{ secrets.STAGING_OASI_API_PASSWORD }}
         run: bash db/deploy/migrate.sh ${{ inputs.seed && '--seed' || '' }}
+      - name: Account di prova
+        if: ${{ inputs.demo_accounts }}
+        env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+          DEMO_PASSWORD: ${{ secrets.STAGING_DEMO_PASSWORD }}
+        run: |
+          [ -n "$DEMO_PASSWORD" ] || { echo "::error::Manca il segreto STAGING_DEMO_PASSWORD"; exit 1; }
+          psql "$DATABASE_URL" -X -q -v pw="$DEMO_PASSWORD" -f db/deploy/demo-accounts.sql

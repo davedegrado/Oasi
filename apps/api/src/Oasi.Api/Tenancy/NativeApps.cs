@@ -19,3 +19,22 @@ public static class NativeApps
         return picker;
     }
 }
+
+/// <summary>
+/// Origini della piattaforma (Platform:Origins, es. https://davedegrado.github.io o https://nekoair.com):
+/// la Web App comune a tutte le palestre ospitate, che indica la palestra nel percorso (/gyms/&lt;slug&gt;)
+/// e la passa all'API con X-Oasi-Tenant.
+/// </summary>
+public static class PlatformOrigins
+{
+    public static string[] Read(IConfiguration config) =>
+        (config.GetSection("Platform:Origins").Get<string[]>() ?? []).Select(o => o.TrimEnd('/')).Where(o => o.Length > 0).ToArray();
+
+    public static bool IsPlatform(HttpContext ctx)
+    {
+        var origin = ctx.Request.Headers.Origin.ToString().TrimEnd('/');
+        if (origin.Length == 0) return false;
+        var config = ctx.RequestServices.GetRequiredService<IConfiguration>();
+        return Read(config).Contains(origin, StringComparer.OrdinalIgnoreCase);
+    }
+}
