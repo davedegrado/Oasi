@@ -72,6 +72,20 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+// Diagnostica del collegamento al database (nessun dato, solo l'esito e il tipo di errore)
+app.MapGet("/health/db", async (NpgsqlDataSource ds) =>
+{
+    try
+    {
+        await using var conn = await ds.OpenConnectionAsync();
+        await using var cmd = new NpgsqlCommand("select count(*) from platform.tenants", conn);
+        return Results.Ok(new { database = "ok", tenants = await cmd.ExecuteScalarAsync() });
+    }
+    catch (Exception e)
+    {
+        return Results.Json(new { database = "errore", detail = DbProbe.Describe(e) }, statusCode: 503);
+    }
+});
 PublicConfigEndpoints.Map(app);
 MeEndpoints.Map(app);
 ClassEndpoints.Map(app);
@@ -92,6 +106,28 @@ PlanEndpoints.Map(app);
 BookingEndpoints.Map(app);
 RoomEndpoints.Map(app);
 
+// All'avvio scrive nei log se il database risponde: su Railway si legge in Deploy Logs
+_ = Task.Run(async () =>
+{
+    var log = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Avvio");
+    try
+    {
+        await using var conn = await app.Services.GetRequiredService<NpgsqlDataSource>().OpenConnectionAsync();
+        log.LogInformation("Database raggiunto ({Host}, utente {User}).", conn.Host, conn.UserName);
+    }
+    catch (Exception e) { log.LogError("Database NON raggiunto: {Detail}", DbProbe.Describe(e)); }
+});
+
 app.Run();
 
 public partial class Program;
+
+static class DbProbe
+{
+    /// <summary>Messaggio leggibile, senza la password</summary>
+    public static string Describe(Exception e) => e switch
+    {
+        PostgresException pg => $"{pg.SqlState}: {pg.MessageText}",
+        _ => $"{e.GetType().Name}: {e.Message}" + (e.InnerException is { } i ? $" → {i.GetType().Name}: {i.Message}" : ""),
+    };
+}

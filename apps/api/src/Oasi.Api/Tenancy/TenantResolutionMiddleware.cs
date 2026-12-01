@@ -20,6 +20,8 @@ public sealed class TenantResolutionMiddleware(RequestDelegate next, IMemoryCach
 {
     public async Task InvokeAsync(HttpContext ctx, Db db)
     {
+        // Il controllo di salute non dipende dal database (Railway lo usa per sapere se l'app è partita)
+        if (ctx.Request.Path.StartsWithSegments("/health")) { await next(ctx); return; }
         var tenant = await Resolve(ctx, db);
         if (tenant is not null) ctx.SetTenant(tenant);
         await next(ctx);
