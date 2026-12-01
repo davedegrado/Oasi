@@ -134,19 +134,60 @@ static class DbProbe
 
 static class DbConnection
 {
+    /// <summary>
+    /// Accetta sia "Host=…;Username=…" sia l'indirizzo copiato da Supabase (postgresql://utente:password@host:5432/postgres).
+    /// La password può stare a parte in Database__Password. Gli errori non riportano mai il contenuto della stringa.
+    /// </summary>
     public static string Build(IConfiguration config)
     {
-        var cs = config.GetConnectionString("Oasi");
+        var cs = config.GetConnectionString("Oasi")?.Trim().Trim('"');
         if (string.IsNullOrWhiteSpace(cs)) throw new InvalidOperationException("Configura ConnectionStrings:Oasi (variabile ConnectionStrings__Oasi).");
-        NpgsqlConnectionStringBuilder b;
-        try { b = new NpgsqlConnectionStringBuilder(cs); }
-        catch (ArgumentException)
-        {
-            // Il messaggio originale può contenere pezzi della password: non lo riportiamo
-            throw new InvalidOperationException(
-                "ConnectionStrings__Oasi non è valida. Se la password contiene ; o ' toglila dalla stringa e mettila nella variabile Database__Password.");
-        }
+        var b = cs.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase) || cs.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase)
+            ? FromUri(cs)
+            : FromKeywords(cs);
         if (config["Database:Password"] is { Length: > 0 } password) b.Password = password;
+        if (string.IsNullOrEmpty(b.Password)) throw new InvalidOperationException("Manca la password del database: impostala nella variabile Database__Password.");
+        if (b.SslMode is SslMode.Disable or SslMode.Prefer && !(b.Host ?? "").StartsWith('/') && b.Host is not ("localhost" or "127.0.0.1")) b.SslMode = SslMode.Require;
+        b.GssEncryptionMode = GssEncryptionMode.Disable;
         return b.ConnectionString;
+    }
+
+    private static NpgsqlConnectionStringBuilder FromUri(string cs)
+    {
+        if (!Uri.TryCreate(cs, UriKind.Absolute, out var uri) || string.IsNullOrEmpty(uri.Host))
+            throw new InvalidOperationException("ConnectionStrings__Oasi: indirizzo postgresql:// non valido (se la password contiene simboli, toglila e mettila in Database__Password).");
+        var user = uri.UserInfo.Split(':', 2);
+        var b = new NpgsqlConnectionStringBuilder
+        {
+            Host = uri.Host,
+            Port = uri.Port > 0 ? uri.Port : 5432,
+            Database = uri.AbsolutePath.Trim('/') is { Length: > 0 } db ? Uri.UnescapeDataString(db) : "postgres",
+            Username = Uri.UnescapeDataString(user[0]),
+        };
+        if (user.Length > 1 && user[1] is { Length: > 0 } pw && pw != "[YOUR-PASSWORD]") b.Password = Uri.UnescapeDataString(pw);
+        return b;
+    }
+
+    private static NpgsqlConnectionStringBuilder FromKeywords(string cs)
+    {
+        var b = new NpgsqlConnectionStringBuilder();
+        var parts = cs.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        for (var i = 0; i < parts.Length; i++)
+        {
+            var eq = parts[i].IndexOf('=');
+            var key = eq > 0 ? parts[i][..eq].Trim() : null;
+            if (key is null || !b.ContainsKeyOrAlias(key))
+                throw new InvalidOperationException(
+                    $"ConnectionStrings__Oasi: il pezzo n. {i + 1} (tra i ;) non è un'impostazione valida. " +
+                    "Se è un pezzo della password, toglila dalla stringa e mettila in Database__Password.");
+            try { b[key] = parts[i][(eq + 1)..].Trim(); }
+            catch (Exception) { throw new InvalidOperationException($"ConnectionStrings__Oasi: valore non valido per {key}."); }
+        }
+        return b;
+    }
+
+    private static bool ContainsKeyOrAlias(this NpgsqlConnectionStringBuilder b, string key)
+    {
+        try { _ = b[key]; return true; } catch (Exception) { return false; }
     }
 }
