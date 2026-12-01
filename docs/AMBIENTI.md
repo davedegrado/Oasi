@@ -42,7 +42,8 @@ senza privilegi di bypass, con RLS forzata); lo schema `public` resta vuoto.
 
 | Variabile | Valore |
 | --- | --- |
-| `ConnectionStrings__Oasi` | `Host=<host del Session pooler>;Port=5432;Database=postgres;Username=oasi_api.pzjvazfavjiryztojpqa;Password=<STAGING_OASI_API_PASSWORD>;SSL Mode=Require;Gss Encryption Mode=Disable` |
+| `ConnectionStrings__Oasi` | `Host=<host del Session pooler>;Port=5432;Database=postgres;Username=oasi_api.pzjvazfavjiryztojpqa;SSL Mode=Require;Gss Encryption Mode=Disable` (senza password) |
+| `Database__Password` | la stessa password di `STAGING_OASI_API_PASSWORD`, così com'è (anche con `;` o altri simboli) |
 | `Auth__SupabaseUrl` | `https://pzjvazfavjiryztojpqa.supabase.co` |
 | `Storage__SupabaseUrl` | `https://pzjvazfavjiryztojpqa.supabase.co` |
 | `Storage__ServiceKey` | chiave segreta di Supabase (`sb_secret_…`) |

@@ -12,9 +12,9 @@ var builder = WebApplication.CreateBuilder(args);
 var config = builder.Configuration;
 
 // ── Database: un'unica connessione condivisa, ruolo oasi_api senza BYPASSRLS ──
-builder.Services.AddSingleton(sp => NpgsqlDataSource.Create(
-    sp.GetRequiredService<IConfiguration>().GetConnectionString("Oasi") is { Length: > 0 } cs
-        ? cs : throw new InvalidOperationException("Configura ConnectionStrings:Oasi (variabile ConnectionStrings__Oasi).")));
+// La password può stare in una variabile a parte (Database__Password): così non va scritta
+// dentro la stringa di connessione, dove caratteri come ; o ' la spezzerebbero.
+builder.Services.AddSingleton(sp => NpgsqlDataSource.Create(DbConnection.Build(sp.GetRequiredService<IConfiguration>())));
 builder.Services.AddSingleton<Db>();
 builder.Services.AddMemoryCache();
 builder.Services.AddHttpClient<IEmailSender, ResendEmailSender>();
@@ -130,4 +130,23 @@ static class DbProbe
         PostgresException pg => $"{pg.SqlState}: {pg.MessageText}",
         _ => $"{e.GetType().Name}: {e.Message}" + (e.InnerException is { } i ? $" → {i.GetType().Name}: {i.Message}" : ""),
     };
+}
+
+static class DbConnection
+{
+    public static string Build(IConfiguration config)
+    {
+        var cs = config.GetConnectionString("Oasi");
+        if (string.IsNullOrWhiteSpace(cs)) throw new InvalidOperationException("Configura ConnectionStrings:Oasi (variabile ConnectionStrings__Oasi).");
+        NpgsqlConnectionStringBuilder b;
+        try { b = new NpgsqlConnectionStringBuilder(cs); }
+        catch (ArgumentException)
+        {
+            // Il messaggio originale può contenere pezzi della password: non lo riportiamo
+            throw new InvalidOperationException(
+                "ConnectionStrings__Oasi non è valida. Se la password contiene ; o ' toglila dalla stringa e mettila nella variabile Database__Password.");
+        }
+        if (config["Database:Password"] is { Length: > 0 } password) b.Password = password;
+        return b.ConnectionString;
+    }
 }
