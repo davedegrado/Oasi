@@ -11,3 +11,13 @@ interface ImportMetaEnv {
   /** App NekoAir: l'utente sceglie la palestra */
   readonly VITE_TENANT_PICKER?: string
 }
+
+interface ImportMetaEnv {
+  /** Web App della piattaforma: palestra nel percorso (/gyms/<palestra>/) */
+  readonly VITE_PLATFORM?: string
+  /** Supabase Auth: indirizzo del progetto e chiave pubblica ("publishable") */
+  readonly VITE_SUPABASE_URL?: string
+  readonly VITE_SUPABASE_KEY?: string
+  /** Solo sviluppo locale: token di prova al posto dell'accesso con Supabase */
+  readonly VITE_DEV_TOKEN?: string
+}

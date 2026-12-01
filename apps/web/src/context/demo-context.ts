@@ -7,6 +7,8 @@ export interface DemoContextValue {
   enterAs: (role: Role, userId: string | null) => void
   setUserId: (userId: string) => void
   exit: () => void
+  /** Versione collegata all'API: ruoli dell'utente (nella demo tutti) */
+  roles?: Role[]
 }
 
 export const DemoContext = createContext<DemoContextValue | null>(null)

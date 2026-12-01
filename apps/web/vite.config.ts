@@ -12,7 +12,9 @@ export default defineConfig(({ mode }) => {
   return {
   // mode 'artifact': build statica con percorsi relativi, senza service worker
   // mode 'native': la Web App dentro l'app iOS/Android (Capacitor), file locali e niente service worker
-  base: mode === 'artifact' || mode === 'pages' || mode === 'native' ? './' : '/',
+  // mode 'platform': versione collegata all'API, palestra nel percorso (<base>/gyms/<palestra>/); percorsi assoluti
+  //   perché la stessa pagina risponde a ogni indirizzo delle palestre (APP_BASE, es. /Oasi/app/)
+  base: mode === 'platform' ? (process.env.APP_BASE ?? '/app/') : mode === 'artifact' || mode === 'pages' || mode === 'native' ? './' : '/',
   build: {
     chunkSizeWarningLimit: 800,
   },
@@ -23,7 +25,7 @@ export default defineConfig(({ mode }) => {
     react(),
     tailwindcss(),
     VitePWA({
-      disable: mode === 'artifact' || mode === 'native',
+      disable: mode === 'artifact' || mode === 'native' || mode === 'platform',
       registerType: 'prompt',
       injectRegister: false,
       includeAssets: ['icons/favicon-32.png', 'icons/apple-touch-icon.png', 'images/logo-oasi.webp'],

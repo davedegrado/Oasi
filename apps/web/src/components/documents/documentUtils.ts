@@ -3,6 +3,7 @@ import type { MemberDocument, OasiDatabase } from '@/types'
 import type { DocumentState } from '@/services/documents'
 import { formatDate } from '@/lib/dates'
 import { dataUrlToBytes, saveBlob } from '@/lib/zip'
+import { API_FILE_PREFIX, apiBlob } from '@/services/api/http'
 
 export const STATE_META: Record<DocumentState, { label: string; tone: 'ok' | 'warn' | 'danger' | 'neutral' | 'rosa'; icon: typeof Clock3 }> = {
   mancante: { label: 'Mancante', tone: 'neutral', icon: CircleDashed },
@@ -29,6 +30,24 @@ export const ACTION_LABEL: Record<MemberDocument['history'][number]['action'], s
 /** Apre il file (demo: data URL salvato nel browser; in produzione URL firmato e temporaneo dall'API) */
 export function openDocumentFile(data: string | undefined, name = 'documento') {
   if (!data) return
+  if (data.startsWith(API_FILE_PREFIX)) {
+    // Versione collegata all'API: il file arriva con il token dell'utente. La scheda si apre subito
+    // (i browser bloccano le finestre aperte dopo un'attesa) e riceve il file quando è pronto.
+    const win = window.open('', '_blank')
+    apiBlob(data.slice(API_FILE_PREFIX.length)).then(
+      (blob) => {
+        const url = URL.createObjectURL(blob)
+        if (win) win.location.href = url
+        else saveBlob(blob, name)
+        setTimeout(() => URL.revokeObjectURL(url), 60_000)
+      },
+      (e: Error) => {
+        win?.close()
+        alert(e.message)
+      },
+    )
+    return
+  }
   try {
     const [meta, b64] = data.split(',')
     const type = meta.match(/data:(.*?);/)?.[1] ?? 'application/octet-stream'
@@ -50,6 +69,10 @@ export function openDocumentFile(data: string | undefined, name = 'documento') {
 /** Scarica il file (non lo apre in una nuova scheda) */
 export function downloadDocumentFile(data: string | undefined, name = 'documento') {
   if (!data) return
+  if (data.startsWith(API_FILE_PREFIX)) {
+    apiBlob(data.slice(API_FILE_PREFIX.length)).then((blob) => saveBlob(blob, name), (e: Error) => alert(e.message))
+    return
+  }
   try {
     const type = data.match(/data:(.*?);/)?.[1] ?? 'application/octet-stream'
     saveBlob(new Blob([dataUrlToBytes(data) as BlobPart], { type }), name)

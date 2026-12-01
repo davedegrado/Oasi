@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { ChevronRight, MapPin, Search } from 'lucide-react'
 import { DEMO_TENANTS } from '@/data/tenants'
-import { nativeHeaders } from '@/native/app'
+import { api } from '@/services/api/http'
 import { asset } from '@/lib/assets'
-import { API_URL, DATA_SOURCE } from './config'
+import { DATA_SOURCE } from './config'
 
 /** Colori di NekoAir, presi dal logo */
 const NEKO = { black: '#000000', purple: '#7A2E9E', pink: '#E45AA2', mist: '#F6EEF8' }
@@ -24,9 +24,7 @@ async function searchGyms(q: string): Promise<GymItem[]> {
       (g) => !term || g.name.toLowerCase().includes(term) || (g.city ?? '').toLowerCase().includes(term),
     )
   }
-  const res = await fetch(`${API_URL}/v1/public/tenants?q=${encodeURIComponent(q.trim())}`, { credentials: 'omit', headers: nativeHeaders() })
-  if (!res.ok) throw new Error(`Elenco non disponibile (${res.status})`)
-  return (await res.json()) as GymItem[]
+  return api<GymItem[]>(`/v1/public/tenants?q=${encodeURIComponent(q.trim())}`, { auth: false })
 }
 
 /**
@@ -38,6 +36,10 @@ export function TenantPicker({ onChoose }: { onChoose: (slug: string) => void })
   const [q, setQ] = useState('')
   const [gyms, setGyms] = useState<GymItem[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    document.title = 'NekoAir'
+  }, [])
 
   useEffect(() => {
     const t = setTimeout(() => {

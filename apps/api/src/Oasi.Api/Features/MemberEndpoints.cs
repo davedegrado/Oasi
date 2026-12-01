@@ -67,6 +67,17 @@ public static class MemberEndpoints
                 order by mb.last_name, mb.first_name limit 1000", new { q, classId, full = m.IsAdmin, me = m.MemberId }, tx));
         }).RequireMember(Roles.Admin, Roles.Teacher);
 
+        // Insegnanti della struttura, per chiunque ne faccia parte: solo nome e cognome (le classi indicano chi insegna)
+        g.MapGet("/teachers", async (HttpContext ctx, Db db) =>
+        {
+            var m = ctx.Member();
+            return (await db.InTenant(m.TenantId, m.UserId, (c, tx) => c.QueryAsync<(Guid Id, string FirstName, string LastName)>(@"
+                select mb.id, mb.first_name, mb.last_name from app.members mb
+                where exists (select 1 from app.memberships ms where ms.member_id = mb.id and ms.status = 'active' and 'teacher' = any(ms.roles))
+                order by mb.first_name, mb.last_name", transaction: tx)))
+                .Select(t => new { id = t.Id, firstName = t.FirstName, lastName = t.LastName });
+        }).RequireMember();
+
         // I figli collegati al proprio account (genitore/tutore): mai i dati di altri atleti
         g.MapGet("/children", async (HttpContext ctx, Db db) =>
         {

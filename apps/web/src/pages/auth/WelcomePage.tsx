@@ -10,6 +10,8 @@ import { useTenant } from '@/hooks/useTenant'
 import { ROLE_HOME } from '@/context/demo-context'
 import { cn } from '@/lib/utils'
 import { photo } from '@/lib/assets'
+import { DATA_SOURCE } from '@/tenant/config'
+import { SignInPanel } from './SignInPanel'
 
 const ROLES: { role: Role; title: string; subtitle: string; icon: typeof UserRound; accent: string }[] = [
   {
@@ -65,7 +67,7 @@ export function WelcomePage() {
         <HoopArc className="absolute -right-24 -bottom-24 size-[26rem] animate-spin-slow text-white/50 lg:-right-32" />
         <div className="absolute inset-x-0 top-0 flex items-center justify-between p-5 pt-[max(1.25rem,env(safe-area-inset-top))] sm:p-8">
           <Logo light />
-          <span className="rounded-full bg-white/85 px-3 py-1 text-xs font-semibold text-rosa-scuro backdrop-blur">Versione demo</span>
+          {DATA_SOURCE === 'demo' && <span className="rounded-full bg-white/85 px-3 py-1 text-xs font-semibold text-rosa-scuro backdrop-blur">Versione demo</span>}
         </div>
         <p className="absolute bottom-8 left-8 hidden max-w-xs font-display text-lg leading-snug font-semibold text-white drop-shadow lg:block">
           “Sospese, ma con i piedi ben piantati nella nostra comunità.”
@@ -82,27 +84,31 @@ export function WelcomePage() {
           </h1>
           <p className="mt-4 text-[15px] leading-relaxed text-ink-soft">{config.texts.welcomeBody}</p>
 
-          <div className="mt-7 grid gap-3">
-            <p className="text-sm font-semibold text-ink">Scegli come esplorare la demo</p>
-            {ROLES.map(({ role, title, subtitle, icon: Icon, accent }, i) => (
-              <button
-                key={role}
-                type="button"
-                onClick={() => enter(role)}
-                style={{ animationDelay: `${120 + i * 80}ms` }}
-                className="group flex animate-fade-up items-center gap-4 rounded-3xl border border-line bg-white p-4 text-left shadow-soft transition hover:-translate-y-0.5 hover:border-rosa hover:shadow-float active:scale-[0.99]"
-              >
-                <span className={cn('grid size-12 shrink-0 place-items-center rounded-full', accent)}>
-                  <Icon className="size-5" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-display text-[17px] font-bold text-ink">{title}</span>
-                  <span className="block text-sm text-ink-muted">{subtitle}</span>
-                </span>
-                <ArrowRight className="size-5 shrink-0 text-rosa transition group-hover:translate-x-1 group-hover:text-rosa-intenso" />
-              </button>
-            ))}
-          </div>
+          {DATA_SOURCE === 'api' ? (
+            <SignInPanel />
+          ) : (
+            <div className="mt-7 grid gap-3">
+              <p className="text-sm font-semibold text-ink">Scegli come esplorare la demo</p>
+              {ROLES.map(({ role, title, subtitle, icon: Icon, accent }, i) => (
+                <button
+                  key={role}
+                  type="button"
+                  onClick={() => enter(role)}
+                  style={{ animationDelay: `${120 + i * 80}ms` }}
+                  className="group flex animate-fade-up items-center gap-4 rounded-3xl border border-line bg-white p-4 text-left shadow-soft transition hover:-translate-y-0.5 hover:border-rosa hover:shadow-float active:scale-[0.99]"
+                >
+                  <span className={cn('grid size-12 shrink-0 place-items-center rounded-full', accent)}>
+                    <Icon className="size-5" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-display text-[17px] font-bold text-ink">{title}</span>
+                    <span className="block text-sm text-ink-muted">{subtitle}</span>
+                  </span>
+                  <ArrowRight className="size-5 shrink-0 text-rosa transition group-hover:translate-x-1 group-hover:text-rosa-intenso" />
+                </button>
+              ))}
+            </div>
+          )}
 
           <div className="mt-8 flex flex-col gap-1.5 border-t border-line pt-5 text-xs text-ink-muted">
             {config.contacts.address && (
@@ -116,7 +122,7 @@ export function WelcomePage() {
                 {config.contacts.affiliation ? ` · ${config.contacts.affiliation}` : ''}
               </p>
             )}
-            <p className="mt-1">Demo dimostrativa: nessun accesso reale, dati simulati e salvati solo su questo dispositivo.</p>
+            {DATA_SOURCE === 'demo' && <p className="mt-1">Demo dimostrativa: nessun accesso reale, dati simulati e salvati solo su questo dispositivo.</p>}
           </div>
         </div>
       </div>

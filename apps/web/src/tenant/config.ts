@@ -1,10 +1,11 @@
 import { DEMO_TENANTS, PLATFORM_DEFAULTS } from '@/data/tenants'
 import type { TenantConfig } from './types'
-import { FIXED_TENANT, TENANT_PICKER, chosenTenant, nativeHeaders } from '@/native/app'
+import { FIXED_TENANT, TENANT_PICKER, chosenTenant } from '@/native/app'
+import { API_URL, api } from '@/services/api/http'
 
 /** "demo" = dati locali (default); "api" = backend ASP.NET Core (VITE_API_URL) */
 export const DATA_SOURCE: 'demo' | 'api' = import.meta.env.VITE_DATA_SOURCE === 'api' ? 'api' : 'demo'
-export const API_URL: string = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
+export { API_URL }
 
 const PREVIEW_KEY = 'oasi-demo-brand'
 
@@ -45,9 +46,7 @@ interface ApiTenantConfig {
 
 /** Legge la configurazione del tenant dal backend (individuato dal dominio della pagina) */
 export async function fetchTenantConfig(): Promise<TenantConfig> {
-  const res = await fetch(`${API_URL}/v1/public/tenant-config`, { credentials: 'omit', headers: nativeHeaders() })
-  if (!res.ok) throw new Error(`Configurazione non disponibile (${res.status})`)
-  const data = (await res.json()) as ApiTenantConfig
+  const data = await api<ApiTenantConfig>('/v1/public/tenant-config', { auth: false })
   const b = data.branding
   return {
     slug: data.tenant.slug,

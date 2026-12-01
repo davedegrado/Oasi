@@ -13,6 +13,7 @@ import { useTenant } from '@/hooks/useTenant'
 import { DEMO_TENANTS } from '@/data/tenants'
 import { DATA_SOURCE } from '@/tenant/config'
 import { FIXED_TENANT, TENANT_PICKER } from '@/native/app'
+import { PLATFORM } from '@/platform/platform'
 import { ROLE_LABEL } from '@/lib/labels'
 import { cn, fullName } from '@/lib/utils'
 
@@ -23,7 +24,9 @@ const ROLE_META: Record<Role, { icon: typeof UserRound; description: string }> =
 }
 
 export function RoleSwitcher({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
-  const { persona, selectRole, setUserId, exit } = useDemo()
+  const { persona, selectRole, setUserId, exit, roles } = useDemo()
+  const live = DATA_SOURCE === 'api'
+  const available = (Object.keys(ROLE_META) as Role[]).filter((r) => !roles || roles.includes(r))
   const db = useDatabase()
   const repo = useRepository()
   const { toast } = useToast()
@@ -38,17 +41,18 @@ export function RoleSwitcher({ open, onOpenChange }: { open: boolean; onOpenChan
     toast(`Modalità ${ROLE_LABEL[role]} attiva`, 'info')
   }
 
-  const people =
-    persona?.role === 'allieva'
+  const people = live
+    ? []
+    : persona?.role === 'allieva'
       ? db.students.map((s) => ({ id: s.id, name: fullName(s) }))
       : persona?.role === 'insegnante'
         ? db.teachers.map((t) => ({ id: t.id, name: fullName(t) }))
         : []
 
   return (
-    <Dialog open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) setConfirmReset(false) }} title="Modalità demo" description="Cambia ruolo per esplorare l’app da un altro punto di vista. Nessun accesso reale: i dati sono simulati.">
+    <Dialog open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) setConfirmReset(false) }} title={live ? 'Il tuo account' : 'Modalità demo'} description={live ? (available.length > 1 ? 'Scegli con quale ruolo usare l’app.' : 'Hai effettuato l’accesso con il tuo account.') : 'Cambia ruolo per esplorare l’app da un altro punto di vista. Nessun accesso reale: i dati sono simulati.'}>
       <div className="grid gap-2.5">
-        {(Object.keys(ROLE_META) as Role[]).map((role) => {
+        {available.map((role) => {
           const Icon = ROLE_META[role].icon
           const active = persona?.role === role
           return (
@@ -94,7 +98,7 @@ export function RoleSwitcher({ open, onOpenChange }: { open: boolean; onOpenChan
         </div>
       )}
 
-      {TENANT_PICKER && (
+      {(TENANT_PICKER || PLATFORM) && (
         <div className="mt-5 flex items-center justify-between gap-3 rounded-3xl bg-cipria-50 p-4">
           <div className="min-w-0">
             <p className="text-xs font-semibold text-ink-muted">La tua palestra</p>
@@ -135,7 +139,7 @@ export function RoleSwitcher({ open, onOpenChange }: { open: boolean; onOpenChan
       )}
 
       <div className="mt-6 grid gap-2 border-t border-line pt-5 sm:grid-cols-2">
-        {confirmReset ? (
+        {live ? null : confirmReset ? (
           <div className="rounded-3xl bg-danger-soft p-4 sm:col-span-2">
             <p className="text-sm font-semibold text-danger">Ripristinare tutti i dati dimostrativi?</p>
             <p className="mt-1 text-sm text-ink-soft">Presenze, progressi, figure ed eventi modificati torneranno allo stato iniziale.</p>
@@ -167,7 +171,7 @@ export function RoleSwitcher({ open, onOpenChange }: { open: boolean; onOpenChan
             navigate('/')
           }}
         >
-          <LogOut /> Schermata iniziale
+          <LogOut /> {live ? 'Esci' : 'Schermata iniziale'}
         </Button>
       </div>
     </Dialog>

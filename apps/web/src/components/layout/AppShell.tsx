@@ -6,6 +6,7 @@ import { Logo } from '@/components/common/Logo'
 import { SilkLines } from '@/components/common/Decor'
 import { Avatar } from '@/components/ui/avatar'
 import { useDemo, useCurrentStudent, useCurrentTeacher } from '@/hooks/useDemo'
+import { DATA_SOURCE } from '@/tenant/config'
 import { ROLE_LABEL } from '@/lib/labels'
 import { useTenant } from '@/hooks/useTenant'
 import { cn, fullName } from '@/lib/utils'
@@ -58,7 +59,7 @@ export function AppShell({ role }: { role: Role }) {
         </NavLink>
         <div className="mt-6 flex items-center justify-between gap-2 px-2">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-cipria px-3 py-1 text-xs font-semibold text-rosa-scuro">
-            <Sparkles className="size-3" /> Demo · {ROLE_LABEL[role]}
+            <Sparkles className="size-3" /> {DATA_SOURCE === 'demo' ? 'Demo · ' : ''}{ROLE_LABEL[role]}
           </span>
           <NotificationBell to={notificationsPath} />
         </div>
@@ -98,7 +99,7 @@ export function AppShell({ role }: { role: Role }) {
             <Avatar person={card.person} size="sm" />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-semibold text-ink">{card.name}</span>
-              <span className="block text-xs text-ink-muted">Cambia ruolo demo</span>
+              <span className="block text-xs text-ink-muted">{DATA_SOURCE === 'demo' ? 'Cambia ruolo demo' : 'Account e ruolo'}</span>
             </span>
             <ArrowLeftRight className="size-4 text-rosa-intenso" />
           </button>
@@ -117,7 +118,7 @@ export function AppShell({ role }: { role: Role }) {
               type="button"
               onClick={() => setSwitcherOpen(true)}
               className="flex h-9 items-center gap-1.5 rounded-full border border-line bg-white px-3 shadow-soft transition active:scale-95"
-              aria-label="Cambia ruolo demo"
+              aria-label={DATA_SOURCE === 'demo' ? 'Cambia ruolo demo' : 'Account e ruolo'}
             >
               <span className="text-xs font-semibold text-ink">{ROLE_LABEL[role]}</span>
               <ArrowLeftRight className="size-3.5 text-rosa-intenso" />

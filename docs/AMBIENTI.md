@@ -2,9 +2,9 @@
 
 | | Demo | Prova (staging) | Produzione |
 | --- | --- | --- | --- |
-| Web App | https://davedegrado.github.io/Oasi/ (dati dimostrativi nel browser) | `…/Oasi/app/` su GitHub Pages (in preparazione) | da definire (dominio nekoair.com) |
+| Web App | https://davedegrado.github.io/Oasi/ (dati dimostrativi nel browser) | https://davedegrado.github.io/Oasi/app/ (scelta della palestra, poi `/app/gyms/<palestra>/`) | da definire (dominio nekoair.com) |
 | Database, accesso, file | — | Supabase `nekoair-staging` (organizzazione gratuita "Haineko") | Supabase, organizzazione Pro di Haineko |
-| API | — | Railway (`apps/api`, Dockerfile) | Railway |
+| API | — | https://oasi-production.up.railway.app (Railway, `apps/api`, Dockerfile) | Railway |
 
 ## Prova (staging)
 
@@ -22,6 +22,7 @@ Valori **segreti** (mai nel codice, mai in chat): si inseriscono solo nei pannel
 | `STAGING_DATABASE_URL` | Supabase → **Connect** → *Session pooler* (sostituire `[YOUR-PASSWORD]`) | GitHub → Settings → Secrets and variables → Actions |
 | `STAGING_OASI_API_PASSWORD` | da inventare (lunga, casuale): password del ruolo `oasi_api` usato dall'API | GitHub (come sopra) e Railway |
 | Chiave segreta Supabase (`sb_secret_…`) | Supabase → Project Settings → API Keys | Railway (per i file) |
+| `STAGING_DEMO_PASSWORD` | da inventare: password comune degli account di prova (atleti, insegnanti, segreteria) | GitHub (come sopra) |
 
 ## Database: migrazioni
 
@@ -49,6 +50,7 @@ senza privilegi di bypass, con RLS forzata); lo schema `public` resta vuoto.
 | `Storage__ServiceKey` | chiave segreta di Supabase (`sb_secret_…`) |
 | `Storage__Bucket` | `oasi-private` |
 | `Cors__ExtraOrigins__0` | `https://davedegrado.github.io` |
+| `Platform__Origins__0` | `https://davedegrado.github.io` (Web App della piattaforma: la palestra arriva nel percorso `/gyms/<palestra>/`) |
 
    L'host del Session pooler è nella stringa `STAGING_DATABASE_URL`, dopo la `@` e prima di `:5432`
    (es. `aws-1-eu-central-1.pooler.supabase.com`). L'utente è `oasi_api.<id progetto>`: l'API usa il
@@ -58,3 +60,50 @@ senza privilegi di bypass, con RLS forzata); lo schema `public` resta vuoto.
 
 Il bucket privato `oasi-private` lo crea il workflow del database (rilanciarlo una volta se il progetto
 era già stato preparato prima di questa modifica).
+
+Diagnostica: `https://….up.railway.app/health/db` dice se l'API raggiunge il database (senza mostrare dati
+né password); all'avvio i Deploy Logs riportano "Database raggiunto" oppure il motivo dell'errore.
+
+## Versione "ufficiale" su GitHub Pages (prova)
+
+Il workflow *Demo su GitHub Pages* pubblica insieme la demo (radice) e la versione collegata all'API (`/app/`).
+Configurazione pubblica in `apps/web/.env.platform` (indirizzo dell'API, progetto Supabase, chiave publishable).
+
+- `https://davedegrado.github.io/Oasi/app/`: elenco delle palestre che hanno scelto di comparire
+  (`platform.tenants.listed_in_app`).
+- `https://davedegrado.github.io/Oasi/app/gyms/<palestra>/`: marchio, colori e dati della palestra; accesso con
+  email e password (Supabase Auth). Chi ha più ruoli sceglie con quale entrare, e lo cambia dal menu.
+  Sessione e ruolo sono salvati separatamente per ogni palestra.
+- L'API accetta la palestra indicata nel percorso (`X-Oasi-Tenant`) solo dalle origini in `Platform__Origins`;
+  ogni endpoint verifica comunque che l'utente faccia parte di quella palestra.
+
+### Account di prova
+
+1. GitHub → Settings → Secrets → Actions → nuovo segreto `STAGING_DEMO_PASSWORD`.
+2. Actions → *Database di prova (Supabase)* → **Run workflow** con "Crea o aggiorna gli account di prova"
+   (e senza dati dimostrativi, già caricati). Il log elenca gli accessi creati, ad esempio:
+   - `segreteria.oasi@oasi-metropolitana.demo` (amministrazione di Oasi)
+   - `chiara.ferrari@oasi-metropolitana.demo` (insegnante)
+   - `giulia.bianchi@oasi-metropolitana.demo` (atleta)
+   - `marta.prova@studio-prova.demo` (Studio Prova: insegnante e amministrazione)
+
+   Le email sono inventate: nessun messaggio parte verso indirizzi reali. La password è quella del segreto.
+
+### Supabase Auth
+
+Authentication → URL Configuration: *Site URL* `https://davedegrado.github.io/Oasi/app/` e, tra i *Redirect URLs*,
+`https://davedegrado.github.io/Oasi/app/**` (serve al link "Password dimenticata?").
+
+### Cosa funziona e cosa no (versione collegata)
+
+Provate con l'API e il database (in locale, con i dati dimostrativi): lettura di tutte le schermate di atleta,
+insegnante e segreteria (Oasi e Studio Prova, anche con due ruoli), disdetta e annullo della disdetta, adesione a un
+evento, registro presenze, scelta della palestra e link diretti.
+
+Collegate all'API ma ancora da provare a mano: "ci sarò" dei piani a lezioni, iscrizioni con scelta del piano,
+recuperi, gruppi degli eventi, sostituzioni, chiusure, piani e listino, tessera, agonismo e inviti, classi, discipline
+e sale, documenti (caricamento, verifica, scadenze, download).
+
+Non ancora collegate (messaggio "non ancora disponibile"): ritiro di una richiesta d'iscrizione, eliminazione di
+classi e di documenti condivisi, restituzione manuale di una lezione, modifica dei dati anagrafici dell'associazione.
+Le notifiche push arrivano solo quando saranno configurate le credenziali di Apple e Google.

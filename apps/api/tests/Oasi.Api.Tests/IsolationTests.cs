@@ -105,6 +105,26 @@ public sealed class IsolationTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Atleta_vede_i_nomi_degli_insegnanti_e_l_insegnante_solo_i_piani_delle_sue_classi()
+    {
+        // L'atleta non legge l'elenco delle persone, ma vede chi insegna (solo nome e cognome)
+        Assert.Equal(HttpStatusCode.Forbidden, (await api.For(Seed.OasiHost, Seed.Giulia).GetAsync("/v1/members")).StatusCode);
+        var teachers = await api.For(Seed.OasiHost, Seed.Giulia).GetFromJsonAsync<JsonElement[]>("/v1/members/teachers");
+        Assert.Equal(3, teachers!.Length);
+        Assert.All(teachers, t => Assert.False(t.TryGetProperty("email", out _)));
+        // Insegnante: i piani legati alle classi che insegna, non quelli delle altre classi
+        var plans = await api.For(Seed.OasiHost, Seed.Chiara).GetFromJsonAsync<JsonElement[]>("/v1/member-plans?scope=teaching");
+        var chiaraClasses = (await api.For(Seed.OasiHost, Seed.OasiAdmin).GetFromJsonAsync<JsonElement[]>("/v1/classes"))!
+            .Where(c => c.GetProperty("teacherIds").EnumerateArray().Any(t => t.GetGuid() == ApiFixture.Id("oasi:member:tch-chiara")))
+            .Select(c => c.GetProperty("id").GetGuid()).ToHashSet();
+        Assert.NotEmpty(plans!);
+        Assert.All(plans!, p => Assert.Contains(p.GetProperty("classId").GetGuid(), chiaraClasses));
+        // Un'atleta non può usare la vista dell'insegnante
+        var own = await api.For(Seed.OasiHost, Seed.Giulia).GetFromJsonAsync<JsonElement[]>("/v1/member-plans?scope=teaching");
+        Assert.All(own!, p => Assert.Equal(Seed.GiuliaMember, p.GetProperty("memberId").GetGuid()));
+    }
+
+    [Fact]
     public async Task Web_App_dentro_l_app_nativa_ammessa_dal_CORS_e_registrazione_del_telefono_per_le_push()
     {
         foreach (var origin in new[] { "capacitor://localhost", "https://localhost" })

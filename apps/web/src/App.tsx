@@ -2,7 +2,11 @@ import { BrowserRouter, HashRouter, MemoryRouter, Navigate, Route, Routes } from
 
 // Nella versione pubblicata come pagina statica incorporata si usa un router in memoria
 const Router = import.meta.env.VITE_ROUTER === 'memory' ? MemoryRouter : import.meta.env.VITE_ROUTER === 'hash' ? HashRouter : BrowserRouter
+import type { ReactNode } from 'react'
 import { DemoProvider } from '@/context/DemoProvider'
+import { AuthProvider } from '@/auth/AuthProvider'
+import { DATA_SOURCE } from '@/tenant/config'
+import { gymBasename } from '@/platform/platform'
 import { ToastProvider } from '@/context/ToastProvider'
 import { TenantProvider } from '@/tenant/TenantProvider'
 import { AppShell } from '@/components/layout/AppShell'
@@ -37,11 +41,15 @@ import { ManageFigureDetailPage } from '@/pages/shared/ManageFigureDetailPage'
 import { StudentJourneyPage } from '@/pages/shared/StudentJourneyPage'
 import { NotificationsPage } from '@/pages/shared/NotificationsPage'
 
+/** Demo: ruoli simulati. Versione collegata all'API: accesso reale */
+const SessionProvider = ({ children }: { children: ReactNode }) =>
+  DATA_SOURCE === 'api' ? <AuthProvider>{children}</AuthProvider> : <DemoProvider>{children}</DemoProvider>
+
 export default function App() {
   return (
-    <Router>
+    <Router basename={gymBasename()}>
       <TenantProvider>
-      <DemoProvider>
+      <SessionProvider>
         <ToastProvider>
           <UpdatePrompt />
           <NavigationTracker />
@@ -117,7 +125,7 @@ export default function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </ToastProvider>
-      </DemoProvider>
+      </SessionProvider>
       </TenantProvider>
     </Router>
   )

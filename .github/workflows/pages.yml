@@ -1,6 +1,10 @@
 name: Demo su GitHub Pages
 
-# Pubblica la demo della Web App (dati dimostrativi, nessun backend) su GitHub Pages.
+# Pubblica su GitHub Pages:
+#   /            la demo della Web App (dati dimostrativi, nessun backend)
+#   /app/        la versione "ufficiale" collegata all'API (staging): scelta della palestra,
+#                poi /app/gyms/<palestra>/ con l'accesso vero (Supabase). Configurazione in apps/web/.env.platform
+# 404.html è la pagina della versione ufficiale: GitHub Pages la usa per ogni indirizzo /app/gyms/... 
 on:
   push:
     branches: [claude/oasi-webapp-dev-4ndda8, main]
@@ -31,6 +35,13 @@ jobs:
           cache-dependency-path: apps/web/package-lock.json
       - run: npm ci
       - run: npm run build:pages
+      - name: Versione ufficiale (collegata all'API)
+        env:
+          APP_BASE: /${{ github.event.repository.name }}/app/
+        run: |
+          npm run build:platform
+          mv dist-platform dist-pages/app
+          cp dist-pages/app/index.html dist-pages/404.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: apps/web/dist-pages

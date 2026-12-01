@@ -116,13 +116,15 @@ public static class PlanEndpoints
 
         var mp = app.MapGroup("/v1/member-plans").RequireAuthorization().RequireModule("payments");
 
-        // Piani sottoscritti: quelli propri (o dei figli); l'amministrazione vede tutti
-        mp.MapGet("/", async (HttpContext ctx, Db db, Guid? memberId) =>
+        // Piani sottoscritti: quelli propri (o dei figli); l'amministrazione vede tutti.
+        // scope=teaching: l'insegnante vede i piani legati alle classi che insegna (per sapere chi è atteso a lezione)
+        mp.MapGet("/", async (HttpContext ctx, Db db, Guid? memberId, string? scope) =>
         {
             var m = ctx.Member();
+            var teaching = scope == "teaching" && m.IsTeacher && memberId is null;
             return await db.InTenant(m.TenantId, m.UserId, async (c, tx) =>
             {
-                var subject = memberId ?? (m.IsAdmin ? (Guid?)null : m.MemberId);
+                var subject = teaching ? null : memberId ?? (m.IsAdmin ? (Guid?)null : m.MemberId);
                 if (subject is { } s && s != m.MemberId) await Relations.EnsureCanActFor(c, tx, m, s, "view");
                 await ExpirePlans(c, tx);
                 return (await c.QueryAsync(@"
@@ -133,7 +135,9 @@ public static class PlanEndpoints
                            mp.entries_total - mp.entries_used - (select count(*)::int from app.lesson_bookings b where b.member_plan_id = mp.id and b.status = 'booked' and not b.entry_consumed and b.consumed_by is distinct from 'refunded') as entries_left
                     from app.member_plans mp join app.fee_plans p on p.id = mp.plan_id join app.members mb on mb.id = mp.member_id
                     left join app.classes cl on cl.id = mp.class_id
-                    where (@subject::uuid is null or mp.member_id = @subject) order by mp.valid_until desc limit 500", new { subject }, tx)).Camel();
+                    where (@subject::uuid is null or mp.member_id = @subject)
+                      and (not @teaching or exists (select 1 from app.class_teachers ct where ct.class_id = mp.class_id and ct.member_id = @me))
+                    order by mp.valid_until desc limit 500", new { subject, teaching, me = m.MemberId }, tx)).Camel();
             });
         }).RequireMember();
 
