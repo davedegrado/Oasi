@@ -25,6 +25,11 @@ apply() { # $1 = file, $2 = nome registrato
 
 for f in "$DIR"/migrations/*.sql; do apply "$f" "migration:$(basename "$f")"; done
 
+# Supabase: spazio privato per i file (documenti, foto, certificati); in locale lo schema storage non c'è
+if [[ "$(q -tA -c "select to_regclass('storage.buckets') is not null")" == "t" ]]; then
+  q -c "insert into storage.buckets (id, name, public) values ('oasi-private', 'oasi-private', false) on conflict (id) do nothing" && echo "✓ bucket privato oasi-private presente"
+fi
+
 if [[ -n "${OASI_API_PASSWORD:-}" ]]; then
   q -c "alter role oasi_api password '${OASI_API_PASSWORD//\'/\'\'}'" && echo "✓ password del ruolo oasi_api impostata"
 fi

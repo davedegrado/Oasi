@@ -48,8 +48,9 @@ public sealed class LocalFileStorage(IConfiguration config) : IFileStorage
 }
 
 /// <summary>
-/// Supabase Storage (bucket privato) tramite API REST con la chiave di servizio,
-/// usata solo lato server. Non ancora verificata contro un progetto reale.
+/// Supabase Storage (bucket privato) tramite API REST con la chiave segreta del progetto,
+/// usata solo lato server. Chiavi nuove (sb_secret_…): header "apikey"; chiavi precedenti
+/// (JWT service_role, "eyJ…"): anche "Authorization: Bearer".
 /// </summary>
 public sealed class SupabaseFileStorage(HttpClient http, IConfiguration config) : IFileStorage
 {
@@ -58,7 +59,9 @@ public sealed class SupabaseFileStorage(HttpClient http, IConfiguration config) 
     private HttpRequestMessage Request(HttpMethod method, string path)
     {
         var req = new HttpRequestMessage(method, Url(path));
-        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", config["Storage:ServiceKey"]);
+        var key = config["Storage:ServiceKey"] ?? "";
+        req.Headers.Add("apikey", key);
+        if (key.StartsWith("eyJ", StringComparison.Ordinal)) req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
         return req;
     }
 

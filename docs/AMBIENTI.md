@@ -4,7 +4,7 @@
 | --- | --- | --- | --- |
 | Web App | https://davedegrado.github.io/Oasi/ (dati dimostrativi nel browser) | `…/Oasi/app/` su GitHub Pages (in preparazione) | da definire (dominio nekoair.com) |
 | Database, accesso, file | — | Supabase `nekoair-staging` (organizzazione gratuita "Haineko") | Supabase, organizzazione Pro di Haineko |
-| API | — | Railway (in preparazione) | Railway |
+| API | — | Railway (`apps/api`, Dockerfile) | Railway |
 
 ## Prova (staging)
 
@@ -31,3 +31,29 @@ con "dati dimostrativi" carica una sola volta i seed di Oasi e Studio Prova. Si 
 
 Note sul progetto Supabase: Data API **spenta** (l'unico accesso al database è quello dell'API, ruolo `oasi_api`
 senza privilegi di bypass, con RLS forzata); lo schema `public` resta vuoto.
+
+## API su Railway (prova)
+
+1. Railway → **New Project** → **Deploy from GitHub repo** → `davedegrado/Oasi`.
+2. Nel servizio: **Settings** → **Source** → *Root Directory* `apps/api`, *Branch* `main`
+   (il build usa `apps/api/Dockerfile`, il controllo di salute `/health`: vedi `apps/api/railway.json`).
+   Regione: Europa.
+3. **Variables** (valori senza virgolette):
+
+| Variabile | Valore |
+| --- | --- |
+| `ConnectionStrings__Oasi` | `Host=<host del Session pooler>;Port=5432;Database=postgres;Username=oasi_api.pzjvazfavjiryztojpqa;Password=<STAGING_OASI_API_PASSWORD>;SSL Mode=Require;Gss Encryption Mode=Disable` |
+| `Auth__SupabaseUrl` | `https://pzjvazfavjiryztojpqa.supabase.co` |
+| `Storage__SupabaseUrl` | `https://pzjvazfavjiryztojpqa.supabase.co` |
+| `Storage__ServiceKey` | chiave segreta di Supabase (`sb_secret_…`) |
+| `Storage__Bucket` | `oasi-private` |
+| `Cors__ExtraOrigins__0` | `https://davedegrado.github.io` |
+
+   L'host del Session pooler è nella stringa `STAGING_DATABASE_URL`, dopo la `@` e prima di `:5432`
+   (es. `aws-1-eu-central-1.pooler.supabase.com`). L'utente è `oasi_api.<id progetto>`: l'API usa il
+   ruolo senza privilegi, mai `postgres`.
+4. **Settings** → **Networking** → **Generate Domain**: indirizzo pubblico tipo `https://….up.railway.app`.
+5. Prova: `https://….up.railway.app/health` risponde `{"status":"ok"}`.
+
+Il bucket privato `oasi-private` lo crea il workflow del database (rilanciarlo una volta se il progetto
+era già stato preparato prima di questa modifica).
