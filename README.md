@@ -1,4 +1,4 @@
-# DY DYNAMITE · Piattaforma SaaS white-label
+# NekoAir · Piattaforma SaaS white-label
 
 Piattaforma gestionale per associazioni, palestre e scuole: un unico codice e un'unica infrastruttura servono più strutture, ciascuna con il proprio marchio, dominio, utenti e dati isolati. **Oasi Metropolitana** (Modena) è il tenant pilota: i suoi prezzi, date e regole sono la sua configurazione, non valori della piattaforma.
 

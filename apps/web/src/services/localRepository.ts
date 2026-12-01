@@ -172,7 +172,7 @@ function migrateFrom11(db: OasiDatabase): OasiDatabase {
   })
 }
 
-/** v10 → v11: prompt DY DYNAMITE (aree delle classi, due discipline, finestra di prenotazione, documenti mensili degli insegnanti) */
+/** v10 → v11: prompt della piattaforma (NekoAir) (aree delle classi, due discipline, finestra di prenotazione, documenti mensili degli insegnanti) */
 function migrateFrom10(db: OasiDatabase): OasiDatabase {
   const seed = createSeedDatabase()
   const { bookingNoticeHours: _old, ...settings } = db.association.settings as typeof db.association.settings & { bookingNoticeHours?: number }

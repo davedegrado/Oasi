@@ -10,7 +10,7 @@ using Oasi.Api.Jobs;
 namespace Oasi.Api.Tests;
 
 /// <summary>
-/// Regole del prompt DY DYNAMITE: ingressi scalati alla partecipazione effettiva, documenti mensili
+/// Regole del prompt della piattaforma (NekoAir): ingressi scalati alla partecipazione effettiva, documenti mensili
 /// degli insegnanti, classi in due aree con al massimo due discipline, sostituzioni degli insegnanti.
 /// </summary>
 [Collection("api")]

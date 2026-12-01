@@ -1,6 +1,6 @@
-# DY DYNAMITE · stato del lavoro
+# NekoAir · stato del lavoro
 
-Riferimento: «Prompt per Claude · Aggiornamento della piattaforma Oasi Metropolitana e consolidamento dell'architettura SaaS DY DYNAMITE».
+Riferimento: «Prompt per Claude · Aggiornamento della piattaforma Oasi Metropolitana e consolidamento dell'architettura SaaS DY DYNAMITE». La piattaforma, chiamata provvisoriamente "DY DYNAMITE" in quel prompt, si chiama **NekoAir** (Haineko).
 Del prompt precedente («Oasi SaaS compatto») sono rimasti solo due principi: **ogni regola è configurabile per struttura**, e **i valori del prompt sono la configurazione di Oasi Metropolitana**, non valori della piattaforma.
 
 Legenda: **API** = regola applicata dal backend con persistenza, permessi e test · **Demo** = visibile nella Web App dimostrativa (dati nel browser) · **No** = non realizzato.
@@ -51,7 +51,7 @@ Legenda: **API** = regola applicata dal backend con persistenza, permessi e test
 | 9 | Sospensioni di un piano | No | No | Non realizzato |
 | 10 | Listino 2026/27 come configurazione di Oasi | Sì | Sì | `db/seed/0110_oasi_configurazione_2026_27.sql` |
 | 11 | Notifiche interne con collegamento, preferenze, storico | Sì | Parziale | Push ed email non collegate |
-| 12 | Oasi tenant pilota di DY DYNAMITE, Super Admin distinto | Sì | — | |
+| 12 | Oasi tenant pilota di NekoAir, Super Admin distinto | Sì | — | |
 | 12 | Database dedicati futuri per tenant grandi | Predisposto | — | Campo `dedicated_db_ref`, non usato |
 | 12 | App iOS/Android | Sì (`X-Oasi-App`, `X-Oasi-Tenant`, CORS, `/v1/notifications/devices`) | Pronta da compilare | La Web App impacchettata con Capacitor (`apps/native`): app con il marchio della palestra, pubblicata dal suo account, oppure app NekoAir con scelta della palestra (Apple 4.2.6) |
 
