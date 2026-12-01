@@ -2,6 +2,7 @@ import { DEMO_TENANTS, PLATFORM_DEFAULTS } from '@/data/tenants'
 import type { TenantConfig } from './types'
 import { FIXED_TENANT, TENANT_PICKER, chosenTenant } from '@/native/app'
 import { API_URL, api } from '@/services/api/http'
+import { PLATFORM } from '@/platform/platform'
 
 /** "demo" = dati locali (default); "api" = backend ASP.NET Core (VITE_API_URL) */
 export const DATA_SOURCE: 'demo' | 'api' = import.meta.env.VITE_DATA_SOURCE === 'api' ? 'api' : 'demo'
@@ -93,7 +94,8 @@ export function applyTheme(config: TenantConfig) {
   root.setProperty('--color-cipria-100', `color-mix(in srgb, ${c.primarySoft} 45%, white)`)
   root.setProperty('--color-line', `color-mix(in srgb, ${c.primarySoft} 60%, #ebe6e8)`)
   root.setProperty('--color-ink', c.ink)
-  document.title = config.appName
+  // NekoAir (palestre ospitate): l'app installata resta "NekoAir", con la sua icona; la scheda indica la palestra
+  document.title = PLATFORM ? `${config.appName} · NekoAir` : config.appName
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', c.themeColor)
-  document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute('content', config.shortName)
+  if (!PLATFORM) document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute('content', config.shortName)
 }
