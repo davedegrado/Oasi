@@ -1,4 +1,4 @@
-// Web App su Cloudflare Workers (file statici + piccolo Worker per il manifest della palestra).
+// Web App su Cloudflare Workers (file statici + Worker per il manifest della palestra), progetto "nekoair".
 // Build: npm run build:web → dist-web. Deploy: npx wrangler deploy (Cloudflare lo esegue a ogni push sul ramo di produzione, main).
 {
   "$schema": "node_modules/wrangler/config-schema.json",
