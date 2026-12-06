@@ -98,6 +98,15 @@ export function applyTheme(config: TenantConfig) {
   root.setProperty('--color-cipria-100', `color-mix(in srgb, ${c.primarySoft} 45%, white)`)
   root.setProperty('--color-line', `color-mix(in srgb, ${c.primarySoft} 60%, #ebe6e8)`)
   root.setProperty('--color-ink', c.ink)
+  // Logo per la schermata di avvio della prossima apertura (dominio della palestra)
+  if (config.source === 'api' && !PLATFORM) {
+    try {
+      if (config.logoUrl) localStorage.setItem('nekoair-splash-logo', config.logoUrl)
+      else localStorage.removeItem('nekoair-splash-logo')
+    } catch {
+      /* storage non disponibile */
+    }
+  }
   // NekoAir (palestre ospitate): l'app installata resta "NekoAir", con la sua icona; la scheda indica la palestra
   document.title = PLATFORM ? `${config.appName} · NekoAir` : config.appName
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', c.themeColor)
