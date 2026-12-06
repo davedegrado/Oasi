@@ -6,7 +6,19 @@ import { nativeHeaders } from '@/native/app'
  * La palestra arriva all'API con X-Oasi-Tenant; l'API la accetta solo dalle origini della piattaforma.
  * Le palestre con dominio proprio (es. oasimetropolitana.nekoair.com) non usano questa modalità.
  */
-export const PLATFORM: boolean = import.meta.env.VITE_PLATFORM === 'true'
+const PLATFORM_HOSTS = (import.meta.env.VITE_PLATFORM_HOSTS ?? '')
+  .split(',')
+  .map((h) => h.trim().toLowerCase())
+  .filter(Boolean)
+
+/**
+ * Modalità piattaforma: forzata dalla build (VITE_PLATFORM=true, es. GitHub Pages) oppure decisa dall'indirizzo:
+ * su nekoair.com si sceglie la palestra; su <palestra>.nekoair.com (o un dominio della palestra) la palestra
+ * è quella del dominio e la riconosce l'API. Una sola build serve tutti gli indirizzi.
+ */
+export const PLATFORM: boolean =
+  import.meta.env.VITE_PLATFORM === 'true' ||
+  (typeof location !== 'undefined' && PLATFORM_HOSTS.includes(location.hostname.toLowerCase()))
 
 const BASE = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`
 

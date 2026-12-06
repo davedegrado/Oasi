@@ -55,13 +55,23 @@ public static class PublicConfigEndpoints
         });
 
         // Manifest PWA specifico del tenant: nome, colori e icone diversi per ogni palestra
-        g.MapGet("/manifest.webmanifest", async (HttpContext ctx, Db db) =>
+        // host: dominio della Web App che chiede il manifest per conto del browser (server della Web App su Railway)
+        g.MapGet("/manifest.webmanifest", async (HttpContext ctx, Db db, string? host) =>
         {
-            var tenant = ctx.RequireTenant();
+            var tenant = ctx.TryGetTenant();
+            if (tenant is null && !string.IsNullOrWhiteSpace(host))
+            {
+                var key = host.Split(':')[0].Trim().ToLowerInvariant();
+                var row = await db.Platform((c, tx) => c.QuerySingleOrDefaultAsync<(Guid Id, string Slug, string Status)?>(
+                    "select t.id, t.slug, t.status from platform.domains d join platform.tenants t on t.id = d.tenant_id where d.hostname = @key", new { key }, tx));
+                if (row is { } r) tenant = new ResolvedTenant(r.Id, r.Slug, r.Status, "host");
+            }
+            if (tenant is null) throw new ApiException(404, "tenant_not_found", "Palestra non trovata per questo dominio.");
             var cfg = await LoadConfig(db, tenant);
             var theme = cfg.Colors.TryGetValue("themeColor", out var t) ? t : "#E9A4C0";
             var background = cfg.Colors.TryGetValue("background", out var b) ? b : "#FFFFFF";
             var icon = cfg.IconPath ?? "/icons/icon-512.png";
+            ctx.Response.Headers.Vary = "Origin, X-Forwarded-Host";
             ctx.Response.Headers.CacheControl = "public, max-age=300";
             return Results.Json(new
             {

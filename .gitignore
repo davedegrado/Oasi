@@ -38,3 +38,4 @@ dist-pages
 # Documenti commerciali (mai nel repository pubblico)
 *.pdf
 dist-platform
+dist-web

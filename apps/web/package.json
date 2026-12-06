@@ -12,6 +12,7 @@
     "seed:export": "tsx --tsconfig tsconfig.app.json scripts/export-demo-seed.ts",
     "build:pages": "tsc -b && vite build --mode pages --outDir dist-pages",
     "build:platform": "tsc -b && vite build --mode platform --outDir dist-platform",
+    "build:web": "tsc -b && vite build --mode web --outDir dist-web",
     "build:native": "tsc -b && vite build --mode native --outDir ../native/www --emptyOutDir"
   },
   "dependencies": {

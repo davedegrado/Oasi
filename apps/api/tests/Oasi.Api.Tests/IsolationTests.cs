@@ -125,6 +125,24 @@ public sealed class IsolationTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Manifest_della_palestra_chiesto_dal_server_della_Web_App_per_il_suo_dominio()
+    {
+        // Il server della Web App (Caddy) chiede il manifest indicando il dominio della richiesta
+        var oasi = await api.CreateClient().GetFromJsonAsync<JsonElement>("/v1/public/manifest.webmanifest?host=oasimetropolitana.nekoair.com");
+        Assert.Equal("Oasi Metropolitana", oasi.GetProperty("name").GetString());
+        Assert.Equal(HttpStatusCode.NotFound, (await api.CreateClient().GetAsync("/v1/public/manifest.webmanifest?host=sconosciuto.nekoair.com")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await api.CreateClient().GetAsync("/v1/public/manifest.webmanifest")).StatusCode);
+        // Il dominio della palestra è ammesso dal CORS
+        var req = new HttpRequestMessage(HttpMethod.Options, "/v1/me");
+        req.Headers.Add("Origin", "https://oasimetropolitana.nekoair.com");
+        req.Headers.Add("Access-Control-Request-Method", "GET");
+        Assert.Equal("https://oasimetropolitana.nekoair.com", (await api.CreateClient().SendAsync(req)).Headers.GetValues("Access-Control-Allow-Origin").Single());
+        // e la palestra si riconosce dal dominio
+        var cfg = await api.For("oasimetropolitana.nekoair.com").GetFromJsonAsync<JsonElement>("/v1/public/tenant-config");
+        Assert.Equal("oasi-metropolitana", cfg.GetProperty("tenant").GetProperty("slug").GetString());
+    }
+
+    [Fact]
     public async Task Web_App_dentro_l_app_nativa_ammessa_dal_CORS_e_registrazione_del_telefono_per_le_push()
     {
         foreach (var origin in new[] { "capacitor://localhost", "https://localhost" })

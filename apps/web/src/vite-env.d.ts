@@ -15,6 +15,10 @@ interface ImportMetaEnv {
 interface ImportMetaEnv {
   /** Web App della piattaforma: palestra nel percorso (/gyms/<palestra>/) */
   readonly VITE_PLATFORM?: string
+  /** Indirizzi della piattaforma (es. nekoair.com,www.nekoair.com): lì si sceglie la palestra; altrove la palestra è quella del dominio */
+  readonly VITE_PLATFORM_HOSTS?: string
+  /** 'runtime': icona e manifest scelti dall'indirizzo (build "web" per nekoair.com e i domini delle palestre) */
+  readonly VITE_IDENTITY?: string
   /** Supabase Auth: indirizzo del progetto e chiave pubblica ("publishable") */
   readonly VITE_SUPABASE_URL?: string
   readonly VITE_SUPABASE_KEY?: string

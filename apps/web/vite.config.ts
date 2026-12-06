@@ -57,6 +57,7 @@ export default defineConfig(({ mode }) => {
   // mode 'native': la Web App dentro l'app iOS/Android (Capacitor), file locali e niente service worker
   // mode 'platform': versione collegata all'API, palestra nel percorso (<base>/gyms/<palestra>/); percorsi assoluti
   //   perché la stessa pagina risponde a ogni indirizzo delle palestre (APP_BASE, es. /Oasi/app/)
+  // mode 'web': produzione su nekoair.com e sui domini delle palestre (una build, identità decisa dall'indirizzo)
   base: mode === 'platform' ? (process.env.APP_BASE ?? '/app/') : mode === 'artifact' || mode === 'pages' || mode === 'native' ? './' : '/',
   build: {
     chunkSizeWarningLimit: 800,
@@ -69,7 +70,7 @@ export default defineConfig(({ mode }) => {
     react(),
     tailwindcss(),
     VitePWA({
-      disable: mode === 'artifact' || mode === 'native' || mode === 'platform',
+      disable: mode === 'artifact' || mode === 'native' || mode === 'platform' || mode === 'web',
       registerType: 'prompt',
       injectRegister: false,
       includeAssets: ['icons/favicon-32.png', 'icons/apple-touch-icon.png', 'images/logo-oasi.webp'],
