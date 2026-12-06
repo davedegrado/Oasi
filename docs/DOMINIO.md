@@ -1,67 +1,54 @@
 # Dominio nekoair.com
 
-| Indirizzo | Cosa mostra | Servizio Railway |
+| Indirizzo | Cosa mostra | Dove gira |
 | --- | --- | --- |
-| `https://nekoair.com` (e `www`) | NekoAir: elenco delle palestre, palestre ospitate in `/gyms/<palestra>/` | **web** (`apps/web`) |
-| `https://oasimetropolitana.nekoair.com` | Oasi Metropolitana, con il suo marchio | **web** (stesso servizio) |
-| `https://api.nekoair.com` | API | **api** (`apps/api`) |
+| `https://nekoair.com` (e `www`) | NekoAir: elenco delle palestre, palestre ospitate in `/gyms/<palestra>/` | **Cloudflare Pages** (`apps/web`) |
+| `https://oasimetropolitana.nekoair.com` | Oasi Metropolitana, con il suo marchio | **Cloudflare Pages** (stesso progetto) |
+| `https://api.nekoair.com` | API | **Railway** (`apps/api`) |
 
 La Web App è **una sola build** (`npm run build:web`, configurazione in `apps/web/.env.web`): su `nekoair.com`
 si comporta da NekoAir, su un altro dominio la palestra è quella del dominio (tabella `platform.domains`).
-Il server (Caddy, `apps/web/Caddyfile`) serve i file, rimanda ogni indirizzo interno a `index.html` e chiede
-all'API il manifest della palestra (`/manifest.webmanifest` → `/v1/public/manifest.webmanifest?host=…`).
+Su Cloudflare Pages: `public/_redirects` manda ogni indirizzo interno a `index.html`, `public/_headers` imposta la
+cache, `functions/manifest.webmanifest.js` dà a ogni palestra il suo manifest (chiesto all'API con `?host=`).
 La demo e la versione di prova restano su GitHub Pages (`davedegrado.github.io/Oasi/`).
 
 Per ora `nekoair.com` usa gli stessi servizi della prova (API su Railway, progetto Supabase `nekoair-staging`).
 Quando si passerà al progetto Supabase di produzione cambieranno solo le variabili (API) e `apps/web/.env.web`.
 
-## 1. Database: dominio di Oasi
+## 1. Database: dominio di Oasi (fatto)
 
-Actions → *Database di prova (Supabase)* → **Run workflow** con "dati dimostrativi" spuntato: applica solo il
-nuovo `db/seed/0120_oasi_dominio_nekoair.sql` (gli altri sono già applicati e vengono saltati), che registra
-`oasimetropolitana.nekoair.com` come dominio principale di Oasi.
-
+`db/seed/0120_oasi_dominio_nekoair.sql` registra `oasimetropolitana.nekoair.com` come dominio principale di Oasi.
 Una nuova palestra con sottodominio: una riga in `platform.domains` (o `POST /v1/platform/tenants/{id}/domains`)
-più il dominio su Railway e il record DNS.
+più il dominio personalizzato su Cloudflare Pages.
 
-## 2. Railway: servizio **api**
+## 2. DNS su Cloudflare
+
+Il dominio va gestito da Cloudflare (piano gratuito): Cloudflare → **Add a domain** → `nekoair.com`, poi presso
+il registrar si sostituiscono i *nameserver* con i due indicati da Cloudflare (attivazione da pochi minuti a 24 ore).
+Serve perché Cloudflare Pages accetta il dominio "nudo" `nekoair.com` solo se il DNS è su Cloudflare.
+
+## 3. Railway: servizio API
 
 1. **Variables** (aggiungere, lasciando le esistenti):
    - `Platform__Origins__1` = `https://nekoair.com`
    - `Platform__Origins__2` = `https://www.nekoair.com`
-   (`Platform__Origins__0` = `https://davedegrado.github.io` resta per la versione di prova.)
-2. **Settings → Networking → Custom Domain**: `api.nekoair.com`. Railway mostra il record DNS da creare.
+2. **Settings → Networking → Custom Domain** → `api.nekoair.com` (porta 8080) → **Connect** con Cloudflare:
+   Railway crea da solo il CNAME `api` e il TXT di verifica. (Senza Connect: crearli a mano in Cloudflare →
+   DNS, copiando i valori di Railway.)
 
-## 3. Railway: nuovo servizio **web**
+## 4. Cloudflare Pages: Web App
 
-1. Nel progetto: **New → GitHub Repo** → `davedegrado/Oasi`.
-2. **Settings → Source**: *Root Directory* `apps/web`, *Branch* `main` (build con `apps/web/Dockerfile`,
-   controllo di salute `/health`: `apps/web/railway.json`). Regione Europa.
-3. **Variables**: nessuna obbligatoria. `API_ORIGIN` (predefinito `https://api.nekoair.com`) serve solo se
-   l'API cambia indirizzo.
-4. **Settings → Networking → Custom Domain**: aggiungere `nekoair.com`, `www.nekoair.com` e
-   `oasimetropolitana.nekoair.com`. Per ciascuno Railway mostra il record DNS da creare.
+1. Cloudflare → **Workers & Pages** → **Create** → **Pages** → **Connect to Git** → `davedegrado/Oasi`.
+2. Impostazioni di build:
+   - *Production branch*: `main`
+   - *Root directory*: `apps/web`
+   - *Build command*: `npm run build:web`
+   - *Build output directory*: `dist-web`
+   - variabile d'ambiente `NODE_VERSION` = `22`
+3. Dopo il primo deploy: **Custom domains** → aggiungere `nekoair.com`, `www.nekoair.com`,
+   `oasimetropolitana.nekoair.com`. Con il DNS su Cloudflare i record e i certificati si creano da soli.
 
-## 4. DNS (dal pannello del registrar)
-
-Creare **esattamente** i record che Railway mostra per ciascun dominio (di solito un CNAME verso un indirizzo
-`….up.railway.app`, a volte con un record TXT di verifica). Il certificato HTTPS lo rilascia Railway quando il
-record è visibile (da pochi minuti a qualche ora).
-
-| Nome | Tipo | Valore |
-| --- | --- | --- |
-| `api` | CNAME | quello indicato da Railway per `api.nekoair.com` |
-| `oasimetropolitana` | CNAME | quello indicato da Railway per `oasimetropolitana.nekoair.com` |
-| `www` | CNAME | quello indicato da Railway per `www.nekoair.com` |
-| `@` (nekoair.com) | CNAME/ALIAS | quello indicato da Railway per `nekoair.com` |
-
-Il dominio "nudo" (`@`) non accetta un CNAME presso molti registrar. Due strade:
-- spostare la gestione DNS su **Cloudflare** (gratuito), che lo permette ("CNAME flattening"); in Cloudflare
-  lasciare i record in modalità **DNS only** (nuvola grigia), così il certificato lo gestisce Railway;
-- oppure usare l'inoltro del registrar da `nekoair.com` a `https://www.nekoair.com`.
-
-Più avanti, per non aggiungere un record per ogni palestra: dominio jolly `*.nekoair.com` sul servizio web,
-se il piano Railway e il DNS lo consentono (i record specifici come `api` restano prioritari).
+Ogni push su `main` che tocca la Web App la ripubblica; i rami diversi da `main` producono anteprime `*.pages.dev`.
 
 ## 5. Supabase
 

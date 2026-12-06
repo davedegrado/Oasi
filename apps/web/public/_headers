@@ -7,3 +7,6 @@
   Cache-Control: public, max-age=31536000, immutable
 /images/*
   Cache-Control: public, max-age=604800
+/manifest-nekoair.webmanifest
+  Content-Type: application/manifest+json
+  Cache-Control: public, max-age=3600
