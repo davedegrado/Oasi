@@ -3,6 +3,10 @@ import type { TenantConfig } from './types'
 import { FIXED_TENANT, TENANT_PICKER, chosenTenant } from '@/native/app'
 import { API_URL, api } from '@/services/api/http'
 import { PLATFORM } from '@/platform/platform'
+import { asset } from '@/lib/assets'
+
+/** Immagini del marchio: percorsi "/images/…" della Web App (anche sotto una sottocartella) o indirizzi completi */
+const brandImage = (path: string | null) => (!path ? null : /^https?:/.test(path) ? path : asset(path.replace(/^\//, '')))
 
 /** "demo" = dati locali (default); "api" = backend ASP.NET Core (VITE_API_URL) */
 export const DATA_SOURCE: 'demo' | 'api' = import.meta.env.VITE_DATA_SOURCE === 'api' ? 'api' : 'demo'
@@ -53,8 +57,8 @@ export async function fetchTenantConfig(): Promise<TenantConfig> {
     slug: data.tenant.slug,
     appName: b.appName,
     shortName: b.shortName,
-    logoUrl: b.logoPath,
-    coverUrl: b.coverPath,
+    logoUrl: brandImage(b.logoPath),
+    coverUrl: brandImage(b.coverPath),
     colors: { ...PLATFORM_DEFAULTS.colors, ...b.colors },
     texts: { ...PLATFORM_DEFAULTS.texts, welcomeTitle: `Benvenuta in ${b.shortName}`, ...b.texts },
     contacts: b.contacts ?? {},
