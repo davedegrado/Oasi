@@ -2,7 +2,7 @@
 
 | | Demo | Prova (staging) | Produzione |
 | --- | --- | --- | --- |
-| Web App | https://davedegrado.github.io/Oasi/ (dati dimostrativi nel browser) | https://davedegrado.github.io/Oasi/app/ (scelta della palestra, poi `/app/gyms/<palestra>/`) | https://nekoair.com e https://oasimetropolitana.nekoair.com (Cloudflare Pages, vedi `docs/DOMINIO.md`) |
+| Web App | https://davedegrado.github.io/Oasi/ (dati dimostrativi nel browser) | https://davedegrado.github.io/Oasi/app/ (scelta della palestra, poi `/app/gyms/<palestra>/`) | https://nekoair.com e https://oasimetropolitana.nekoair.com (Cloudflare Workers, vedi `docs/DOMINIO.md`) |
 | Database, accesso, file | — | Supabase `nekoair-staging` (organizzazione gratuita "Haineko") | Supabase, organizzazione Pro di Haineko |
 | API | — | https://oasi-production.up.railway.app (Railway, `apps/api`, Dockerfile) | https://api.nekoair.com |
 

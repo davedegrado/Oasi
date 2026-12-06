@@ -2,14 +2,14 @@
 
 | Indirizzo | Cosa mostra | Dove gira |
 | --- | --- | --- |
-| `https://nekoair.com` (e `www`) | NekoAir: elenco delle palestre, palestre ospitate in `/gyms/<palestra>/` | **Cloudflare Pages** (`apps/web`) |
-| `https://oasimetropolitana.nekoair.com` | Oasi Metropolitana, con il suo marchio | **Cloudflare Pages** (stesso progetto) |
+| `https://nekoair.com` (e `www`) | NekoAir: elenco delle palestre, palestre ospitate in `/gyms/<palestra>/` | **Cloudflare Workers** (`apps/web`) |
+| `https://oasimetropolitana.nekoair.com` | Oasi Metropolitana, con il suo marchio | **Cloudflare Workers** (stesso progetto) |
 | `https://api.nekoair.com` | API | **Railway** (`apps/api`) |
 
 La Web App è **una sola build** (`npm run build:web`, configurazione in `apps/web/.env.web`): su `nekoair.com`
 si comporta da NekoAir, su un altro dominio la palestra è quella del dominio (tabella `platform.domains`).
-Su Cloudflare Pages: `public/_redirects` manda ogni indirizzo interno a `index.html`, `public/_headers` imposta la
-cache, `functions/manifest.webmanifest.js` dà a ogni palestra il suo manifest (chiesto all'API con `?host=`).
+Su Cloudflare (Workers con file statici, `apps/web/wrangler.jsonc`): ogni indirizzo interno riceve `index.html`,
+`public/_headers` imposta la cache, `worker/index.js` dà a ogni palestra il suo manifest (chiesto all'API con `?host=`).
 La demo e la versione di prova restano su GitHub Pages (`davedegrado.github.io/Oasi/`).
 
 Per ora `nekoair.com` usa gli stessi servizi della prova (API su Railway, progetto Supabase `nekoair-staging`).
@@ -19,7 +19,7 @@ Quando si passerà al progetto Supabase di produzione cambieranno solo le variab
 
 `db/seed/0120_oasi_dominio_nekoair.sql` registra `oasimetropolitana.nekoair.com` come dominio principale di Oasi.
 Una nuova palestra con sottodominio: una riga in `platform.domains` (o `POST /v1/platform/tenants/{id}/domains`)
-più il dominio personalizzato su Cloudflare Pages.
+più il dominio personalizzato sul Worker `nekoair`.
 
 ## 2. DNS su Cloudflare
 
@@ -36,19 +36,20 @@ Serve perché Cloudflare Pages accetta il dominio "nudo" `nekoair.com` solo se i
    Railway crea da solo il CNAME `api` e il TXT di verifica. (Senza Connect: crearli a mano in Cloudflare →
    DNS, copiando i valori di Railway.)
 
-## 4. Cloudflare Pages: Web App
+## 4. Cloudflare Workers: Web App
 
-1. Cloudflare → **Workers & Pages** → **Create** → **Pages** → **Connect to Git** → `davedegrado/Oasi`.
-2. Impostazioni di build:
-   - *Production branch*: `main`
-   - *Root directory*: `apps/web`
+1. Cloudflare → **Workers & Pages** → **Create** → **Import a repository** → `davedegrado/Oasi`.
+2. Impostazioni:
+   - *Project name*: `nekoair`
    - *Build command*: `npm run build:web`
-   - *Build output directory*: `dist-web`
-   - variabile d'ambiente `NODE_VERSION` = `22`
-3. Dopo il primo deploy: **Custom domains** → aggiungere `nekoair.com`, `www.nekoair.com`,
-   `oasimetropolitana.nekoair.com`. Con il DNS su Cloudflare i record e i certificati si creano da soli.
+   - *Deploy command*: `npx wrangler deploy` (legge `apps/web/wrangler.jsonc`)
+   - *Advanced settings → Path*: `apps/web`
+   - *API token*: **Create new token** (uno dedicato a questo progetto)
+   - variabile di build `NODE_VERSION` = `22`
+3. Dopo il primo deploy: progetto → **Settings → Domains & Routes → Add → Custom domain**: `nekoair.com`,
+   `www.nekoair.com`, `oasimetropolitana.nekoair.com`. Record DNS e certificati li crea Cloudflare.
 
-Ogni push su `main` che tocca la Web App la ripubblica; i rami diversi da `main` producono anteprime `*.pages.dev`.
+Ogni push su `main` che tocca la Web App la ripubblica.
 
 ## 5. Supabase
 

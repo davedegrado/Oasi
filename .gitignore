@@ -39,3 +39,4 @@ dist-pages
 *.pdf
 dist-platform
 dist-web
+.wrangler
