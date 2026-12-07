@@ -13,8 +13,40 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Al massimo 6 richieste contemporanee: il caricamento iniziale ne fa decine, e il database
+ * (pooler di Supabase) accetta poche connessioni alla volta. Le altre attendono il loro turno.
+ */
+const MAX_PARALLEL = 6
+let active = 0
+const waiting: (() => void)[] = []
+async function slot<T>(work: () => Promise<T>): Promise<T> {
+  if (active >= MAX_PARALLEL) await new Promise<void>((resolve) => waiting.push(resolve))
+  active++
+  try {
+    return await work()
+  } finally {
+    active--
+    waiting.shift()?.()
+  }
+}
+
 /** Chiamata all'API: palestra (app nativa o percorso), token dell'utente, errori leggibili */
 export async function api<T = unknown>(path: string, init: { method?: string; body?: unknown; auth?: boolean } = {}): Promise<T> {
+  const method = init.method ?? 'GET'
+  try {
+    return await slot(() => request<T>(path, init))
+  } catch (e) {
+    // Una lettura che non arriva (rete o servizio un attimo occupato) si riprova una volta
+    if (method === 'GET' && e instanceof ApiError && (e.status === 0 || e.status >= 500)) {
+      await new Promise((r) => setTimeout(r, 800))
+      return slot(() => request<T>(path, init))
+    }
+    throw e
+  }
+}
+
+async function request<T>(path: string, init: { method?: string; body?: unknown; auth?: boolean }): Promise<T> {
   const token = init.auth === false ? null : await accessToken()
   const headers: Record<string, string> = { ...tenantHeaders() }
   if (token) headers.Authorization = `Bearer ${token}`

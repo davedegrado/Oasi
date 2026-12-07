@@ -38,9 +38,17 @@ public sealed class DomainAllowList
         lock (_lock)
         {
             if (DateTime.UtcNow - _loadedAt <= TimeSpan.FromMinutes(1)) return;
-            var hosts = _db.Platform((c, tx) => c.QueryAsync<string>("select hostname from platform.domains", transaction: tx)).GetAwaiter().GetResult();
-            _hosts = hosts.ToHashSet();
-            _loadedAt = DateTime.UtcNow;
+            try
+            {
+                var hosts = _db.Platform((c, tx) => c.QueryAsync<string>("select hostname from platform.domains", transaction: tx)).GetAwaiter().GetResult();
+                _hosts = hosts.ToHashSet();
+                _loadedAt = DateTime.UtcNow;
+            }
+            catch (Exception)
+            {
+                // Database momentaneamente non raggiungibile: si tengono i domini già noti e si riprova tra poco
+                _loadedAt = DateTime.UtcNow - TimeSpan.FromSeconds(50);
+            }
         }
     }
 }

@@ -146,6 +146,11 @@ static class DbConnection
             ? FromUri(cs)
             : FromKeywords(cs);
         if (config["Database:Password"] is { Length: > 0 } password) b.Password = password;
+        // Il pooler di Supabase accetta poche connessioni (piano gratuito ~15): meglio mettere in coda le richieste
+        // che farle fallire. Database__MaxPoolSize per cambiarlo; vale se la stringa non lo indica già.
+        if (int.TryParse(config["Database:MaxPoolSize"], out var max) && max > 0) b.MaxPoolSize = max;
+        else if (!cs.Contains("pool size", StringComparison.OrdinalIgnoreCase)) b.MaxPoolSize = 10;
+        b.Timeout = Math.Max(b.Timeout, 30);
         if (string.IsNullOrEmpty(b.Password)) throw new InvalidOperationException("Manca la password del database: impostala nella variabile Database__Password.");
         if (b.SslMode is SslMode.Disable or SslMode.Prefer && !(b.Host ?? "").StartsWith('/') && b.Host is not ("localhost" or "127.0.0.1")) b.SslMode = SslMode.Require;
         b.GssEncryptionMode = GssEncryptionMode.Disable;
