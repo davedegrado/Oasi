@@ -66,7 +66,7 @@ public static class InvitationEndpoints
             // In sviluppo il link viene restituito per poter provare il flusso senza email
             string? devLink = env.IsDevelopment() ? link : null;
             return Results.Created("/v1/invitations", new { sent = true, devLink });
-        }).RequireAuthorization().RequireMember(Roles.Admin);
+        }).RequireAuthorization().RequireMember(Roles.Admin).RequireRateLimiting(RateLimits.Sensitive);
 
         // Accettazione: l'utente autenticato (nuovo o già esistente) viene collegato alla palestra
         app.MapPost("/v1/invitations/accept", async (HttpContext ctx, Db db, AcceptInput input) =>
@@ -109,7 +109,7 @@ public static class InvitationEndpoints
                 await c.ExecuteAsync("update app.invitations set accepted_at = now(), accepted_by = @userId where id = @id", new { userId, id = found.InvitationId }, tx);
             });
             return Results.Ok(new { tenantId });
-        }).RequireAuthorization();
+        }).RequireAuthorization().RequireRateLimiting(RateLimits.Sensitive);
 
         // Revoca dell'accesso alla palestra (senza toccare le altre palestre dell'utente)
         app.MapPost("/v1/memberships/{userId:guid}/revoke", async (HttpContext ctx, Db db, Guid userId) =>

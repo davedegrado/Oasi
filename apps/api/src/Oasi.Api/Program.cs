@@ -60,6 +60,8 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
     .SetIsOriginAllowed(origin => DomainAllowList.Instance?.IsAllowed(origin) ?? false)
     .AllowAnyHeader().AllowAnyMethod().WithExposedHeaders("Location")));
 
+builder.Services.AddApiRateLimits();
+
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase);
 
 var app = builder.Build();
@@ -67,8 +69,9 @@ app.Services.GetRequiredService<DomainAllowList>();
 
 app.UseApiErrors();
 app.UseCors();
-app.UseMiddleware<TenantResolutionMiddleware>();
 app.UseAuthentication();
+app.UseRateLimiter();   // dopo l'autenticazione (limite per utente), prima di ogni accesso al database
+app.UseMiddleware<TenantResolutionMiddleware>();
 app.UseAuthorization();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));

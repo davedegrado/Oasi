@@ -8,7 +8,10 @@
 
   <ItemGroup>
     <PackageReference Include="Dapper" Version="2.1.89" />
-    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.14" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
+    <!-- Sicurezza (SEC-06): la libreria dei token richiede Microsoft.Bcl.Cryptography 10.0.2, segnalata vulnerabile;
+         la versione corretta della serie .NET 10 viene dichiarata qui e prende il suo posto -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageReference Include="Npgsql" Version="10.0.3" />
   </ItemGroup>
 

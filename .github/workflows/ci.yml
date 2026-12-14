@@ -22,6 +22,8 @@ jobs:
           cache: npm
           cache-dependency-path: apps/web/package-lock.json
       - run: npm ci
+      - name: Dipendenze vulnerabili (codice servito al browser)
+        run: npm audit --omit=dev --audit-level=high
       - run: npm run lint
       - run: npm run build
 
@@ -50,6 +52,12 @@ jobs:
         run: |
           db/local/reset.sh --seed
           psql -U postgres -d oasi -v ON_ERROR_STOP=1 -f db/tests/isolation.sql
+      - name: Dipendenze vulnerabili dell'API (anche indirette)
+        working-directory: apps/api
+        run: |
+          dotnet restore
+          dotnet list src/Oasi.Api/Oasi.Api.csproj package --vulnerable --include-transitive | tee vulnerable.txt
+          if grep -qE "^\s*>" vulnerable.txt; then echo "::error::L'API usa pacchetti con vulnerabilità note"; exit 1; fi
       - name: Test di integrazione dell'API
         working-directory: apps/api
         run: dotnet test --logger "console;verbosity=normal"

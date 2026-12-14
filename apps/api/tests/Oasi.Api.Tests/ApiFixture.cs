@@ -50,6 +50,10 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
             ["Auth:SupabaseUrl"] = null,
             ["Jobs:Enabled"] = "false",
             ["Platform:Origins:0"] = "https://piattaforma.example",
+            // I test fanno centinaia di richieste in pochi secondi: limiti alti (il limite è provato in RateLimitTests)
+            ["RateLimits:UserPerMinute"] = "1000000",
+            ["RateLimits:AnonymousPerMinute"] = "1000000",
+            ["RateLimits:SensitivePer10Minutes"] = "1000000",
         }));
     }
 
