@@ -143,6 +143,22 @@ public sealed class IsolationTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Insegnante_vede_i_progressi_solo_degli_atleti_delle_sue_classi()
+    {
+        var ilaria = ApiFixture.Id("oasi:member:stu-ilaria");   // solo Tessuti Avanzato: non è un'atleta di Chiara
+        // Chiara insegna Cerchio Intermedio, dove è iscritta Giulia
+        Assert.Equal(HttpStatusCode.OK, (await api.For(Seed.OasiHost, Seed.Chiara).GetAsync($"/v1/progress?memberId={Seed.GiuliaMember}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await api.For(Seed.OasiHost, Seed.Chiara).GetAsync($"/v1/progress?memberId={ilaria}")).StatusCode);
+        // L'amministrazione vede tutti; un'atleta non vede gli altri
+        Assert.Equal(HttpStatusCode.OK, (await api.For(Seed.OasiHost, Seed.OasiAdmin).GetAsync($"/v1/progress?memberId={ilaria}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await api.For(Seed.OasiHost, Seed.Sofia).GetAsync($"/v1/progress?memberId={Seed.GiuliaMember}")).StatusCode);
+        // Se la palestra nasconde i progressi agli insegnanti, Chiara non vede più nemmeno le sue atlete
+        await api.Sql("update app.tenant_settings set settings = settings || '{\"progressVisibleToTeachers\": false}'::jsonb where tenant_id = (select id from platform.tenants where slug = 'oasi-metropolitana')");
+        try { Assert.Equal(HttpStatusCode.Forbidden, (await api.For(Seed.OasiHost, Seed.Chiara).GetAsync($"/v1/progress?memberId={Seed.GiuliaMember}")).StatusCode); }
+        finally { await api.Sql("update app.tenant_settings set settings = settings - 'progressVisibleToTeachers' where tenant_id = (select id from platform.tenants where slug = 'oasi-metropolitana')"); }
+    }
+
+    [Fact]
     public async Task Web_App_dentro_l_app_nativa_ammessa_dal_CORS_e_registrazione_del_telefono_per_le_push()
     {
         foreach (var origin in new[] { "capacitor://localhost", "https://localhost" })

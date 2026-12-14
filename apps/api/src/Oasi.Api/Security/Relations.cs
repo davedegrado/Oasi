@@ -11,6 +11,11 @@ public static class Relations
         c.ExecuteScalarAsync<bool>("select exists(select 1 from app.class_teachers where class_id = @classId and member_id = @memberId)",
             new { classId, memberId = m.MemberId }, tx);
 
+    /// <summary>L'insegnante ha questa persona in una delle sue classi (iscrizione approvata)?</summary>
+    public static Task<bool> TeachesMember(IDbConnection c, IDbTransaction tx, Member m, Guid memberId) =>
+        c.ExecuteScalarAsync<bool>(@"select exists(select 1 from app.enrollments e join app.class_teachers ct on ct.class_id = e.class_id
+            where e.member_id = @memberId and e.status = 'approved' and ct.member_id = @me)", new { memberId, me = m.MemberId }, tx);
+
     /// <summary>Admin, oppure insegnante assegnato alla classe.</summary>
     public static async Task EnsureCanManageClass(IDbConnection c, IDbTransaction tx, Member m, Guid classId)
     {

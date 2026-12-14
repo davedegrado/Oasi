@@ -111,7 +111,14 @@ public static class FigureEndpoints
             var subject = memberId ?? m.MemberId;
             return await db.InTenant(m.TenantId, m.UserId, async (c, tx) =>
             {
-                if (subject != m.MemberId && !m.IsTeacher) await Relations.EnsureCanActFor(c, tx, m, subject, "view");
+                if (subject != m.MemberId && !m.IsAdmin)
+                {
+                    // Insegnante: solo gli atleti delle proprie classi, e solo se la palestra rende visibili i progressi agli insegnanti
+                    var teacherMaySee = m.IsTeacher
+                        && await c.ExecuteScalarAsync<bool>("select coalesce((app.settings() ->> 'progressVisibleToTeachers')::boolean, true)", transaction: tx)
+                        && await Relations.TeachesMember(c, tx, m, subject);
+                    if (!teacherMaySee) await Relations.EnsureCanActFor(c, tx, m, subject, "view");   // altrimenti solo il genitore
+                }
                 return await c.QueryAsync<ProgressDto>("select figure_id, status, student_note, updated_at from app.figure_progress where member_id = @subject", new { subject }, tx);
             });
         }).RequireMember();
