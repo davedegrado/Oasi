@@ -18,6 +18,27 @@ public static class InvitationEndpoints
     public sealed record InviteInput(string Email, string FirstName, string LastName, string[] Roles);
     public sealed record AcceptInput(string Token);
 
+    /// <summary>
+    /// Email dell'account dal token di Supabase Auth, solo se verificata: claim "email" e, quando presente,
+    /// "email_verified" (al primo livello o in "user_metadata") non falso.
+    /// </summary>
+    internal static string? AccountEmail(HttpContext ctx)
+    {
+        var email = ctx.User.FindFirst("email")?.Value?.Trim().ToLowerInvariant();
+        if (string.IsNullOrEmpty(email)) return null;
+        if (ctx.User.FindFirst("email_verified")?.Value is { } v && !string.Equals(v, "true", StringComparison.OrdinalIgnoreCase)) return null;
+        if (ctx.User.FindFirst("user_metadata")?.Value is { Length: > 0 } meta)
+        {
+            try
+            {
+                using var doc = System.Text.Json.JsonDocument.Parse(meta);
+                if (doc.RootElement.TryGetProperty("email_verified", out var ev) && ev.ValueKind == System.Text.Json.JsonValueKind.False) return null;
+            }
+            catch (System.Text.Json.JsonException) { /* metadati non leggibili: conta il claim principale */ }
+        }
+        return email;
+    }
+
     public static string Hash(string token) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token))).ToLowerInvariant();
 
     public static void Map(WebApplication app)
@@ -36,7 +57,7 @@ public static class InvitationEndpoints
                     insert into app.members (tenant_id, first_name, last_name, email) values (app.current_tenant(), @FirstName, @LastName, @address) returning id",
                     new { input.FirstName, input.LastName, address }, tx);
                 await c.ExecuteAsync(@"insert into app.invitations (tenant_id, email, member_id, roles, token_hash, invited_by, expires_at)
-                    values (app.current_tenant(), @address, @memberId, @Roles, @hash, @user, now() + interval '14 days')",
+                    values (app.current_tenant(), @address, @memberId, @Roles, @hash, @user, now() + interval '72 hours')",
                     new { address, memberId, input.Roles, hash = Hash(token), user = m.UserId }, tx);
                 return await c.ExecuteScalarAsync<string>("select hostname from platform.domains where tenant_id = app.current_tenant() order by is_primary desc limit 1", transaction: tx);
             });
@@ -56,6 +77,18 @@ public static class InvitationEndpoints
                 "select tenant_id, invitation_id from platform.find_invitation(@hash)", new { hash }, tx))
                 ?? throw ApiException.NotFound("Invito valido");
             var tenantId = found.TenantId;
+
+            // L'invito vale solo per l'account con l'email a cui è stato mandato (email verificata da Supabase Auth):
+            // il link da solo non basta, altrimenti chi lo riceve inoltrato o lo intercetta entra con un account qualsiasi.
+            var accountEmail = AccountEmail(ctx);
+            var invitedEmail = await db.InTenant(tenantId, userId, (c, tx) => c.ExecuteScalarAsync<string>(
+                "select email from app.invitations where id = @id", new { id = found.InvitationId }, tx));
+            if (accountEmail is null || !string.Equals(accountEmail, invitedEmail?.Trim().ToLowerInvariant(), StringComparison.Ordinal))
+            {
+                await db.InTenant(tenantId, userId, (c, tx) => Audit.Log(c, tx, userId, tenantId, "invitation.email_mismatch", found.InvitationId.ToString()));
+                throw ApiException.Forbidden("Questo invito è stato mandato a un altro indirizzo email: entra con l'account di quell'indirizzo.");
+            }
+
             await db.InTenant(tenantId, userId, async (c, tx) =>
             {
                 var inv = await c.QuerySingleAsync<MembershipRow>(

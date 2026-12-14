@@ -54,21 +54,24 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
     }
 
     /// <summary>Client HTTP che si presenta come la Web App di un dominio, con il token di un utente.</summary>
-    public HttpClient For(string host, Guid? userId = null)
+    public HttpClient For(string host, Guid? userId = null, string? email = null)
     {
         var client = CreateClient();
         client.DefaultRequestHeaders.Add("Origin", $"https://{host}");
-        if (userId is { } id) client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", Token(id));
+        if (userId is { } id) client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", Token(id, email));
         return client;
     }
 
-    public static string Token(Guid userId)
+    /// <summary>Token come quelli di Supabase Auth; con email = account con email verificata.</summary>
+    public static string Token(Guid userId, string? email = null)
     {
         var creds = new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(JwtSecret)), SecurityAlgorithms.HmacSha256);
         return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
         {
             Audience = "authenticated",
-            Claims = new Dictionary<string, object> { ["sub"] = userId.ToString(), ["role"] = "authenticated" },
+            Claims = email is null
+                ? new Dictionary<string, object> { ["sub"] = userId.ToString(), ["role"] = "authenticated" }
+                : new Dictionary<string, object> { ["sub"] = userId.ToString(), ["role"] = "authenticated", ["email"] = email },
             Expires = DateTime.UtcNow.AddMinutes(10),
             SigningCredentials = creds,
         });

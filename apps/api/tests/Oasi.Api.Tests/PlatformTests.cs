@@ -94,7 +94,7 @@ public sealed class PlatformTests(ApiFixture api)
         var token = link[(link.IndexOf("token=") + 6)..];
 
         var beatrice = ApiFixture.Id("user:stu-beatrice");
-        var accept = await api.For(Seed.ProvaHost, beatrice).PostAsJsonAsync("/v1/invitations/accept", new { token });
+        var accept = await api.For(Seed.ProvaHost, beatrice, "beatrice.marchetti@email-demo.it").PostAsJsonAsync("/v1/invitations/accept", new { token });
         Assert.Equal(HttpStatusCode.OK, accept.StatusCode);
 
         var me = await api.For(Seed.OasiHost, beatrice).GetFromJsonAsync<JsonElement>("/v1/me");
@@ -106,5 +106,34 @@ public sealed class PlatformTests(ApiFixture api)
         Assert.All(classes!, c => Assert.Equal("Pole Principianti", c.GetProperty("name").GetString()));
         // Il token non è riutilizzabile
         Assert.Equal(HttpStatusCode.NotFound, (await api.For(Seed.ProvaHost, Seed.Sofia).PostAsJsonAsync("/v1/invitations/accept", new { token })).StatusCode);
+    }
+
+    [Fact]
+    public async Task Invito_da_amministratore_accettabile_solo_dall_account_dell_email_invitata()
+    {
+        var invite = await api.For(Seed.OasiHost, Seed.OasiAdmin).PostAsJsonAsync("/v1/invitations", new
+        {
+            email = "Nuova.Segretaria@Esempio.it", firstName = "Nuova", lastName = "Segretaria", roles = new[] { "admin" },
+        });
+        Assert.Equal(HttpStatusCode.Created, invite.StatusCode);
+        var link = (await invite.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("devLink").GetString()!;
+        var token = link[(link.IndexOf("token=") + 6)..];
+        // Validità breve: 72 ore
+        Assert.True(await api.Scalar<bool>("select expires_at <= now() + interval '72 hours' from app.invitations where email = 'nuova.segretaria@esempio.it'"));
+
+        // Chi ha il link ma entra con un altro account (o senza email nel token) non diventa amministratore
+        var stranger = Guid.NewGuid();
+        var denied = await api.For(Seed.OasiHost, stranger, "intruso@esempio.it").PostAsJsonAsync("/v1/invitations/accept", new { token });
+        Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await api.For(Seed.OasiHost, stranger).PostAsJsonAsync("/v1/invitations/accept", new { token })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await api.For(Seed.OasiHost, stranger, "intruso@esempio.it").GetAsync("/v1/members")).StatusCode);
+        Assert.True(await api.Scalar<bool>("select exists(select 1 from platform.audit_log where action = 'invitation.email_mismatch' and actor_user = @u)", new { u = stranger }));
+
+        // L'invito resta valido per la persona giusta (email confrontata senza maiuscole)
+        var invited = Guid.NewGuid();
+        var ok = await api.For(Seed.OasiHost, invited, "nuova.segretaria@esempio.it").PostAsJsonAsync("/v1/invitations/accept", new { token });
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        var me = await api.For(Seed.OasiHost, invited).GetFromJsonAsync<JsonElement>("/v1/me");
+        Assert.Equal("admin", me.GetProperty("current").GetProperty("roles")[0].GetString());
     }
 }
