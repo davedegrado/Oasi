@@ -248,6 +248,8 @@ export interface AssociationInfo {
     progressVisibleToTeachers: boolean
     /** Osservazioni riservate visibili a tutti gli insegnanti (altrimenti solo a chi segue l'atleta, anche in supplenza) */
     feedbackVisibleToAllTeachers?: boolean
+    /** Documenti registrati dalla segreteria: atleti e genitori non caricano file, la segreteria segna "in regola" con la scadenza */
+    documentsCheckedByAdmin?: boolean
     trialLessonEnabled: boolean
   }
 }
@@ -384,7 +386,7 @@ export interface DocumentType {
 }
 
 export interface DocumentEvent {
-  action: 'caricato' | 'approvato' | 'rifiutato' | 'sostituzione_richiesta' | 'sostituito' | 'scadenza'
+  action: 'caricato' | 'approvato' | 'rifiutato' | 'sostituzione_richiesta' | 'sostituito' | 'scadenza' | 'registrato' | 'annullato'
   at: string
   by: string
   note?: string
@@ -410,6 +412,8 @@ export interface MemberDocument {
   fileData?: string
   /** Il file caricato è un modulo firmato a mano */
   signedByHand?: boolean
+  /** Registrato dalla segreteria ("in regola" con la scadenza), senza file */
+  checkedByAdmin?: boolean
   uploadedAt: string
   uploadedBy: string
   expiresOn?: string

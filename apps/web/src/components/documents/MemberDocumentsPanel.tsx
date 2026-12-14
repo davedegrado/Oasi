@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronRight, FileSignature, FileText, Lock, ShieldCheck, Upload } from 'lucide-react'
+import { ChevronRight, FileCheck2, FileSignature, FileText, Lock, ShieldCheck, Upload } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 import { documentSummary, memberDocuments, needsAction, type MemberDocumentRow, periodDue, FREE_TYPE } from '@/services/documents'
 import { DocumentStateBadge } from './DocumentBits'
 import { fmtDay } from './documentUtils'
-import { DocumentDetailDialog, UploadDocumentDialog } from './DocumentDialogs'
+import { CheckDocumentDialog, DocumentDetailDialog, UploadDocumentDialog } from './DocumentDialogs'
 
 type Mode = 'allieva' | 'admin'
 
@@ -24,6 +24,9 @@ export function MemberDocumentsPanel({ memberId, mode }: { memberId: string; mod
   const summary = documentSummary(rows)
   const [upload, setUpload] = useState<MemberDocumentRow | null>(null)
   const [detail, setDetail] = useState<MemberDocumentRow | null>(null)
+  const [check, setCheck] = useState<MemberDocumentRow | null>(null)
+  // Documenti registrati dalla segreteria: nessun caricamento da atleti e genitori
+  const byAdmin = !!db.association.settings.documentsCheckedByAdmin
   const current = detail ? rows.find((r) => r.key === detail.key) ?? null : null
 
   return (
@@ -67,7 +70,7 @@ export function MemberDocumentsPanel({ memberId, mode }: { memberId: string; mod
                     )}
                     <p className="mt-0.5 text-xs text-ink-muted">
                       {DOCUMENT_CATEGORY_LABEL[type.category]}
-                      {doc && ` · v${doc.version} del ${fmtDay(doc.uploadedAt)}`}
+                      {doc && (doc.checkedByAdmin ? ` · registrato dalla segreteria il ${fmtDay(doc.uploadedAt)}` : ` · v${doc.version} del ${fmtDay(doc.uploadedAt)}`)}
                       {doc?.expiresOn && ` · scade il ${fmtDay(doc.expiresOn)}`}
                       {doc?.signedByHand && ' · firmato a mano'}
                     </p>
@@ -75,7 +78,7 @@ export function MemberDocumentsPanel({ memberId, mode }: { memberId: string; mod
                   </button>
                   <div className="flex shrink-0 flex-col items-end gap-2">
                     <DocumentStateBadge state={state} />
-                    {mode === 'allieva' && state !== 'approvato' && state !== 'in_verifica' && (
+                    {mode === 'allieva' && !byAdmin && state !== 'approvato' && state !== 'in_verifica' && (
                       <Button size="sm" variant={state === 'mancante' ? 'primary' : 'outline'} onClick={() => setUpload(row)}>
                         <Upload /> {doc ? 'Sostituisci' : 'Carica'}
                       </Button>
@@ -85,7 +88,12 @@ export function MemberDocumentsPanel({ memberId, mode }: { memberId: string; mod
                         Verifica <ChevronRight />
                       </Button>
                     )}
-                    {mode === 'admin' && !doc && (
+                    {mode === 'admin' && byAdmin && type.id !== '' && doc?.status !== 'in_verifica' && (
+                      <Button size="sm" variant={state === 'approvato' ? 'outline' : 'primary'} onClick={() => setCheck(row)}>
+                        <FileCheck2 /> {doc?.current && doc.checkedByAdmin ? 'Modifica' : 'Segna in regola'}
+                      </Button>
+                    )}
+                    {mode === 'admin' && !byAdmin && !doc && (
                       <Button size="sm" variant="outline" onClick={() => setUpload(row)}>
                         <Upload /> Carica
                       </Button>
@@ -98,6 +106,7 @@ export function MemberDocumentsPanel({ memberId, mode }: { memberId: string; mod
           {rows.length === 0 && <p className="text-sm text-ink-muted">Nessun documento richiesto per ora.</p>}
         </ul>
         {/* Documento libero: non serve sapere prima che documento sia */}
+        {!byAdmin && (
         <Button
           className="mt-3"
           size="sm"
@@ -106,19 +115,26 @@ export function MemberDocumentsPanel({ memberId, mode }: { memberId: string; mod
         >
           <Upload /> Carica un altro documento
         </Button>
-        {mode === 'allieva' && (
+        )}
+        {mode === 'allieva' && byAdmin && (
+          <p className="mt-4 flex items-start gap-2 text-xs text-ink-muted">
+            <ShieldCheck className="mt-0.5 size-3.5 shrink-0" />I documenti li registra la segreteria: portali in sede. Qui vedi se sono in regola e quando scadono.
+          </p>
+        )}
+        {mode === 'allieva' && !byAdmin && (
           <p className="mt-4 flex items-start gap-2 text-xs text-ink-muted">
             <FileSignature className="mt-0.5 size-3.5 shrink-0" />I moduli si firmano a mano e si caricano come scansione o foto. I documenti sono visibili solo a te e alla segreteria. Il certificato medico è un dato riservato e non è accessibile alle insegnanti.
           </p>
         )}
       </CardContent>
       {upload && <UploadDocumentDialog row={upload} memberId={memberId} uploadedBy={mode === 'admin' ? 'admin' : memberId} onClose={() => setUpload(null)} />}
+      {check && <CheckDocumentDialog row={check} memberId={memberId} onClose={() => setCheck(null)} />}
       {current && (
         <DocumentDetailDialog
           row={current}
           mode={mode}
           onClose={() => setDetail(null)}
-          onReplace={() => {
+          onReplace={byAdmin ? undefined : () => {
             setDetail(null)
             setUpload(current)
           }}

@@ -27,6 +27,7 @@ import { cn, fullName } from '@/lib/utils'
 const SETTINGS_META: { key: keyof AssociationInfo['settings']; label: string; description: string; type: 'toggle' | 'number'; suffix?: string }[] = [
   { key: 'remindersEnabled', label: 'Promemoria lezioni', description: 'Notifica agli atleti il giorno prima della lezione (simulato)', type: 'toggle' },
   { key: 'progressVisibleToTeachers', label: 'Progressi visibili agli insegnanti', description: 'Gli insegnanti vedono stati e note degli atleti delle loro classi e delle lezioni in cui sostituiscono', type: 'toggle' },
+  { key: 'documentsCheckedByAdmin', label: 'Documenti registrati dalla segreteria', description: 'Atleti e genitori non caricano file: la segreteria vede i documenti in sede e li segna in regola indicando la scadenza', type: 'toggle' },
   { key: 'feedbackVisibleToAllTeachers', label: 'Osservazioni riservate a tutti gli insegnanti', description: 'Se spento, le osservazioni riservate le vedono solo la segreteria e chi segue l’atleta (anche in supplenza)', type: 'toggle' },
   { key: 'trialLessonEnabled', label: 'Lezione di prova', description: 'Consente iscrizioni in stato “Lezione di prova”', type: 'toggle' },
   { key: 'maxStudentsPerClass', label: 'Capienza standard per classe', description: 'Valore predefinito per le nuove classi', type: 'number', suffix: 'atleti' },

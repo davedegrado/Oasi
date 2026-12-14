@@ -63,6 +63,8 @@ public sealed class TenantSettings
         public int ExpiryReminderDays { get; init; } = 30;
         /// <summary>Promemoria N giorni prima del termine di un documento richiesto (es. documenti mensili).</summary>
         public int RequestReminderDays { get; init; } = 3;
+        /// <summary>"upload": atleti e genitori caricano i file; "admin_check": la segreteria segna i documenti in regola con la scadenza.</summary>
+        public string Mode { get; init; } = "upload";
     }
 
     public sealed class PackageSettings
@@ -119,6 +121,8 @@ public sealed class TenantSettings
         }
         if (patch["makeups"]?["creditOn"] is { } creditOn && creditOn.GetValue<string>() is not ("declared_in_time" or "any_absence"))
             throw ApiException.Invalid("makeups.creditOn deve essere declared_in_time oppure any_absence.");
+        if (patch["documents"]?["mode"] is { } mode && mode.GetValue<string>() is not ("upload" or "admin_check"))
+            throw ApiException.Invalid("documents.mode deve essere upload oppure admin_check.");
         if (patch["packages"]?["consumeOn"] is { } consume && consume.GetValue<string>() is not ("attendance" or "booking"))
             throw ApiException.Invalid("packages.consumeOn deve essere attendance oppure booking.");
         if (patch["classes"]?["categories"] is { } cats && cats.AsArray().Any(c => string.IsNullOrWhiteSpace(c?.GetValue<string>())))

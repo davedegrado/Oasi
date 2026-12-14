@@ -415,15 +415,16 @@ export class ApiRepository implements OasiRepository {
       current: currentIds.has(d.id), status: DOC_STATUS[d.status] ?? 'in_verifica', fileName: d.fileName ?? undefined,
       fileType: d.contentType ?? undefined, fileSize: d.bytes ?? undefined,
       fileData: d.fileAvailable ? `${API_FILE_PREFIX}/v1/documents/${d.id}/file` : undefined,
-      signedByHand: d.signatureMethod === 'upload_signed', uploadedAt: d.uploadedAt, uploadedBy: d.memberId, expiresOn: d.expiresOn ?? undefined,
+      signedByHand: d.signatureMethod === 'upload_signed', checkedByAdmin: d.signatureMethod === 'admin_check', uploadedAt: d.uploadedAt, uploadedBy: d.memberId, expiresOn: d.expiresOn ?? undefined,
       reviewNote: d.reviewNote ?? undefined, reviewedAt: d.reviewedAt ?? undefined, periodKey: d.periodKey ?? undefined, title: d.title ?? undefined,
-      history: [{ action: 'caricato', at: d.uploadedAt, by: d.memberId }],
+      history: [d.signatureMethod === 'admin_check' ? { action: 'registrato', at: d.uploadedAt, by: 'admin' } : { action: 'caricato', at: d.uploadedAt, by: d.memberId }],
     }))
 
     const s = settings as {
       booking?: { opensHoursBefore?: number; closesHoursBefore?: number }
       classes?: { categories?: string[]; maxDisciplines?: number }
       makeups?: { allowLowerLevel?: boolean; requestOpensDaysBefore?: number | null; requestClosesDaysBefore?: number | null }
+      documents?: { mode?: string }
       maxStudentsPerClass?: number; absenceNoticeHours?: number; remindersEnabled?: boolean; progressVisibleToTeachers?: boolean; feedbackVisibleToAllTeachers?: boolean; trialLessonEnabled?: boolean
     }
     const contacts = cfg.branding.contacts ?? {}
@@ -442,6 +443,7 @@ export class ApiRepository implements OasiRepository {
           classCategories: s.classes?.categories, maxDisciplines: s.classes?.maxDisciplines, makeupLowerLevelAllowed: s.makeups?.allowLowerLevel,
           remindersEnabled: s.remindersEnabled ?? false, progressVisibleToTeachers: s.progressVisibleToTeachers ?? true,
           feedbackVisibleToAllTeachers: s.feedbackVisibleToAllTeachers ?? false, trialLessonEnabled: s.trialLessonEnabled ?? false,
+          documentsCheckedByAdmin: s.documents?.mode === 'admin_check',
         },
       },
       teachers,
@@ -692,6 +694,7 @@ export class ApiRepository implements OasiRepository {
           booking: { opensHoursBefore: s.bookingOpensHours, closesHoursBefore: s.bookingClosesHours },
           makeups: { allowLowerLevel: s.makeupLowerLevelAllowed, requestOpensDaysBefore: s.makeupOpensDays ?? null, requestClosesDaysBefore: s.makeupClosesDays ?? null },
           classes: { categories: s.classCategories, maxDisciplines: s.maxDisciplines },
+          documents: { mode: s.documentsCheckedByAdmin ? 'admin_check' : 'upload' },
         },
       })
     })
@@ -731,6 +734,12 @@ export class ApiRepository implements OasiRepository {
 
   setDocumentExpiry: OasiRepository['setDocumentExpiry'] = (documentId, expiresOn) =>
     this.write(() => api(`/v1/documents/${documentId}/expiry`, { method: 'PUT', body: { expiresOn } }))
+
+  checkDocument: OasiRepository['checkDocument'] = (memberId, typeId, expiresOn, title) =>
+    this.write(() => api(`/v1/members/${memberId}/document-checks/${typeId}`, { method: 'PUT', body: { expiresOn, title: title ?? null } }))
+
+  uncheckDocument: OasiRepository['uncheckDocument'] = (memberId, typeId, title) =>
+    this.write(() => api(`/v1/members/${memberId}/document-checks/${typeId}${title ? `?title=${encodeURIComponent(title)}` : ''}`, { method: 'DELETE' }))
 
   saveSharedDocument: OasiRepository['saveSharedDocument'] = (doc) =>
     this.write(async () => {

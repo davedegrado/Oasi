@@ -15,6 +15,72 @@ import { ACTION_LABEL, actorName, downloadDocumentFile, fmtDay, openDocumentFile
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : 'Operazione non riuscita')
 
+/**
+ * Segreteria: il documento è "in regola" e scade il giorno indicato (nessun file da caricare).
+ * Serve alle palestre che verificano i documenti in sede (impostazione "Documenti registrati dalla segreteria").
+ */
+export function CheckDocumentDialog({ row, memberId, onClose }: { row: MemberDocumentRow; memberId: string; onClose: () => void }) {
+  const db = useDatabase()
+  const repo = useRepository()
+  const { toast } = useToast()
+  const { type, doc } = row
+  const [expires, setExpires] = useState(() => doc?.expiresOn ?? (type.validityMonths ? addMonths(todayISO(), type.validityMonths) : ''))
+  const [title, setTitle] = useState(row.title ?? '')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const mustExpire = expiryRequired(db, type)
+  const needsTitle = (type.requiredCount ?? 1) > 1
+  const registered = doc?.current && doc.checkedByAdmin
+
+  const run = async (work: () => Promise<void>, done: string) => {
+    setBusy(true)
+    setError('')
+    try {
+      await work()
+      toast(done)
+      onClose()
+    } catch (e) {
+      setError(errorText(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+  const save = () => {
+    if (mustExpire && !expires) return setError('Indica la data di scadenza')
+    if (needsTitle && !title.trim()) return setError('Indica quale documento')
+    void run(() => repo.checkDocument(memberId, type.id, expires || null, needsTitle ? title.trim() : undefined), 'Documento segnato in regola')
+  }
+
+  return (
+    <Dialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={registered ? `Modifica: ${row.title ?? type.name}` : `In regola: ${row.title ?? type.name}`}
+      description="La segreteria ha visto il documento: indica fino a quando è valido. Non serve caricare il file."
+    >
+      <div className="grid gap-3">
+        {needsTitle && (
+          <Field label="Quale documento" htmlFor="check-title">
+            <Input id="check-title" value={title} onChange={(e) => setTitle(e.target.value)} disabled={!!row.title} />
+          </Field>
+        )}
+        <Field label={mustExpire ? 'Scadenza' : 'Scadenza (facoltativa)'} htmlFor="check-expires">
+          <Input id="check-expires" type="date" value={expires} onChange={(e) => setExpires(e.target.value)} />
+        </Field>
+        {error && <p role="alert" className="rounded-2xl bg-danger-soft p-3 text-sm text-danger">{error}</p>}
+        <Button onClick={save} disabled={busy}>
+          <FileCheck2 /> {registered ? 'Salva' : 'Segna in regola'}
+        </Button>
+        {registered && (
+          <Button variant="ghost" disabled={busy} onClick={() => void run(() => repo.uncheckDocument(memberId, type.id, row.title), 'Registrazione annullata')}>
+            <X /> Annulla la registrazione
+          </Button>
+        )}
+      </div>
+    </Dialog>
+  )
+}
+
 export function UploadDocumentDialog({ row, memberId, uploadedBy, onClose }: { row: MemberDocumentRow; memberId: string; uploadedBy: string; onClose: () => void }) {
   const db = useDatabase()
   const repo = useRepository()
@@ -176,7 +242,7 @@ export function DocumentDetailDialog({ row, mode, onClose, onReplace }: { row: M
               ) : (
                 <span className="flex flex-wrap items-center gap-2">
                   {doc.expiresOn ? fmtDay(doc.expiresOn) : expiryRequired(db, type) ? <span className="font-semibold text-danger">da indicare</span> : 'nessuna'}
-                  {doc.current && (
+                  {doc.current && (mode === 'admin' || !db.association.settings.documentsCheckedByAdmin) && (
                     <button type="button" className="text-xs font-semibold text-rosa-scuro" onClick={() => { setExpiry(doc.expiresOn ?? ''); setEditingExpiry(true) }}>
                       {doc.expiresOn ? 'modifica' : 'indica'}
                     </button>

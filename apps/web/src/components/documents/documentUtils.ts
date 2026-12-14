@@ -25,6 +25,8 @@ export const ACTION_LABEL: Record<MemberDocument['history'][number]['action'], s
   sostituzione_richiesta: 'Sostituzione richiesta',
   sostituito: 'Nuova versione',
   scadenza: 'Scadenza aggiornata',
+  registrato: 'Registrato dalla segreteria',
+  annullato: 'Registrazione annullata',
 }
 
 /** Apre il file (demo: data URL salvato nel browser; in produzione URL firmato e temporaneo dall'API) */

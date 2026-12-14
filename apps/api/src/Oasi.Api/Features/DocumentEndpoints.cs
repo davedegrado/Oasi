@@ -89,6 +89,7 @@ public static class DocumentEndpoints
     internal const string TypeColumns = @"t.*, app.period_key(t.recurrence, t.recurrence_days, app.tenant_today()) as current_period,
         to_char(app.period_due(t.recurrence, t.recurrence_days, t.due_day_of_month, app.tenant_today()), 'YYYY-MM-DD') as current_due";
     public sealed record ExpiryInput(string? ExpiresOn);
+    public sealed record CheckInput(string? ExpiresOn, string? Title);
     public sealed record RequestInput(Guid MemberId, Guid TypeId, string? DueOn, string? Note);
     public sealed record ReviewInput(string Action, string? Note);
 
@@ -224,6 +225,9 @@ public static class DocumentEndpoints
 
             var id = await db.InTenant(m.TenantId, m.UserId, async (c, tx) =>
             {
+                // Palestra che gestisce i documenti in segreteria: nessun caricamento da atleti e genitori
+                if (!m.IsAdmin && (await TenantSettings.Load(c, tx)).Documents.Mode == "admin_check")
+                    throw ApiException.Forbidden("Nella tua palestra i documenti li registra la segreteria: non serve caricarli.");
                 await Relations.EnsureCanActFor(c, tx, m, memberId, "consents");
                 var type = typeId is null ? null
                     : await c.QuerySingleOrDefaultAsync<DocumentTypeDto>("select * from app.document_types where id = @typeId and is_active", new { typeId }, tx)
@@ -250,6 +254,55 @@ public static class DocumentEndpoints
             });
             return Results.Created($"/v1/documents/{id}", new { id, status = "pending_review" });
         }).RequireMember();
+
+        // Documento segnato "in regola" dalla segreteria, con la scadenza scritta da lei (nessun file).
+        // Vale in ogni modalità; è il modo di lavorare delle palestre con documents.mode = "admin_check".
+        docs.MapPut("/members/{memberId:guid}/document-checks/{typeId:guid}", async (HttpContext ctx, Db db, Guid memberId, Guid typeId, CheckInput input) =>
+        {
+            DateOnly? expires = null;
+            if (!string.IsNullOrWhiteSpace(input.ExpiresOn))
+                expires = DateOnly.TryParse(input.ExpiresOn, out var e) ? e : throw ApiException.Invalid("Data di scadenza non valida.");
+            var title = (input.Title ?? "").Trim();
+            if (title.Length > 120) throw ApiException.Invalid("Il titolo può avere al massimo 120 caratteri.");
+            var m = ctx.Member();
+            var id = await db.InTenant(m.TenantId, m.UserId, async (c, tx) =>
+            {
+                if (!await c.ExecuteScalarAsync<bool>("select exists(select 1 from app.members where id = @memberId)", new { memberId }, tx)) throw ApiException.NotFound("Persona");
+                var type = await c.QuerySingleOrDefaultAsync<DocumentTypeDto>("select * from app.document_types where id = @typeId and is_active", new { typeId }, tx)
+                    ?? throw ApiException.Invalid("Tipologia di documento non disponibile.");
+                if (type.RequiredCount > 1 && title.Length == 0) throw ApiException.Invalid($"Indica quale documento: per «{type.Name}» ne servono {type.RequiredCount}.");
+                if (expires is null && type.ExpiryRequired) throw ApiException.Invalid("Indica la data di scadenza del documento.");
+                var slot = type.RequiredCount > 1 ? title.ToLowerInvariant() : "";
+                var docId = await InsertVersion(c, tx, m, memberId, typeId, new
+                {
+                    file_path = (string?)null, file_name = (string?)null, content_type = (string?)null, bytes = (long?)null, sha = (string?)null,
+                    signature_method = "admin_check", title = title.Length > 0 ? title : null, slot, expires = expires?.ToString("yyyy-MM-dd"),
+                }, "checked", status: "approved");
+                await c.ExecuteAsync("update app.documents set reviewed_by = @user, reviewed_at = now() where id = @docId", new { docId, user = m.UserId }, tx);
+                await Audit.Log(c, tx, m.UserId, m.TenantId, "document.checked", docId.ToString(), new { memberId, typeId, expiresOn = expires?.ToString("yyyy-MM-dd") });
+                await Notifier.ToUsers(c, tx, await Notifier.UsersOfMember(c, tx, memberId), "documents", $"Documento in regola: {type.Name}",
+                    expires is { } d ? $"Registrato dalla segreteria, valido fino al {d:dd/MM/yyyy}." : "Registrato dalla segreteria.", m.UserId, link: "/documenti");
+                return docId;
+            });
+            return Results.Ok(new { id, status = "approved", expiresOn = expires?.ToString("yyyy-MM-dd") });
+        }).RequireMember(Roles.Admin);
+
+        // Annulla la verifica della segreteria (documento di nuovo mancante); lo storico resta
+        docs.MapDelete("/members/{memberId:guid}/document-checks/{typeId:guid}", async (HttpContext ctx, Db db, Guid memberId, Guid typeId, string? title) =>
+        {
+            var m = ctx.Member();
+            var slot = (title ?? "").Trim().ToLowerInvariant();
+            await db.InTenant(m.TenantId, m.UserId, async (c, tx) =>
+            {
+                var docId = await c.ExecuteScalarAsync<Guid?>(@"select id from app.documents where member_id = @memberId and type_id = @typeId and slot = @slot
+                    and is_current and signature_method = 'admin_check' for update", new { memberId, typeId, slot }, tx)
+                    ?? throw ApiException.NotFound("Verifica della segreteria");
+                await c.ExecuteAsync("update app.documents set is_current = false where id = @docId", new { docId }, tx);
+                await c.ExecuteAsync("insert into app.document_events (tenant_id, document_id, action, actor_user) values (app.current_tenant(), @docId, 'unchecked', @user)", new { docId, user = m.UserId }, tx);
+                await Audit.Log(c, tx, m.UserId, m.TenantId, "document.unchecked", docId.ToString(), new { memberId, typeId });
+            });
+            return Results.NoContent();
+        }).RequireMember(Roles.Admin);
 
         // Dettaglio con storico delle verifiche e delle modifiche
         docs.MapGet("/documents/{id:guid}", async (HttpContext ctx, Db db, Guid id) =>
@@ -331,7 +384,12 @@ public static class DocumentEndpoints
                 var d = await c.QuerySingleOrDefaultAsync<(Guid MemberId, bool IsCurrent, string Status, bool ExpiryRequired)?>(@"
                     select d.member_id, d.is_current, d.status, coalesce(t.expiry_required, d.type_id is null) from app.documents d left join app.document_types t on t.id = d.type_id
                     where d.id = @id for update of d", new { id }, tx) ?? throw ApiException.NotFound("Documento");
-                if (!m.IsAdmin) await Relations.EnsureCanActFor(c, tx, m, d.MemberId, "consents");
+                if (!m.IsAdmin)
+                {
+                    if ((await TenantSettings.Load(c, tx)).Documents.Mode == "admin_check")
+                        throw ApiException.Forbidden("Nella tua palestra le scadenze dei documenti le registra la segreteria.");
+                    await Relations.EnsureCanActFor(c, tx, m, d.MemberId, "consents");
+                }
                 if (!d.IsCurrent) throw ApiException.Conflict("not_current", "È una versione precedente: correggi quella attuale.");
                 if (expires is null && d.ExpiryRequired)
                     throw ApiException.Invalid("La data di scadenza è obbligatoria.");

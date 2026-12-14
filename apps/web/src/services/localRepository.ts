@@ -888,6 +888,45 @@ export class LocalRepository implements OasiRepository {
       }])
     })
 
+  checkDocument: OasiRepository['checkDocument'] = (memberId, typeId, expiresOn, title) =>
+    this.commit((db) => {
+      const type = db.documentTypes.find((t) => t.id === typeId && t.active)
+      if (!type) throw new Error('Tipologia di documento non disponibile')
+      const name = title?.trim()
+      if ((type.requiredCount ?? 1) > 1 && !name) throw new Error(`Indica quale documento: per «${type.name}» ne servono ${type.requiredCount}`)
+      if (expiryRequired(db, type) && !expiresOn) throw new Error('Indica la data di scadenza del documento')
+      const today = todayISO()
+      const now = new Date().toISOString()
+      const next = newVersion(db, memberId, typeId, {
+        status: 'approvato',
+        uploadedBy: 'admin',
+        checkedByAdmin: true,
+        expiresOn: expiresOn || undefined,
+        reviewedAt: now,
+        periodKey: type.recurrence === 'mensile' ? today.slice(0, 7) : undefined,
+        title: name || undefined,
+      })
+      // La versione appena creata è registrata dalla segreteria, non caricata
+      const [doc, ...rest] = next.documents
+      const registered = { ...doc, history: [...doc.history.filter((h) => h.action !== 'caricato'), { action: 'registrato' as const, at: now, by: 'admin', note: expiresOn ? `Valido fino al ${formatDate(expiresOn, { year: true })}` : undefined }] }
+      return withNotifications({ ...next, documents: [registered, ...rest] }, [{
+        kind: 'documento',
+        title: `Documento in regola: ${name || type.name}`,
+        body: expiresOn ? `Registrato dalla segreteria, valido fino al ${formatDate(expiresOn, { year: true })}.` : 'Registrato dalla segreteria.',
+        to: [`student:${memberId}`, `teacher:${memberId}`],
+        link: { allieva: '/allieva/documenti' },
+      }])
+    })
+
+  uncheckDocument: OasiRepository['uncheckDocument'] = (memberId, typeId, title) =>
+    this.commit((db) => {
+      const slot = (title ?? '').trim().toLowerCase()
+      const doc = db.documents.find((d) => d.memberId === memberId && d.typeId === typeId && d.current && d.checkedByAdmin && (d.title ?? '').trim().toLowerCase() === slot)
+      if (!doc) throw new Error('Nessuna registrazione della segreteria da annullare')
+      const now = new Date().toISOString()
+      return { ...db, documents: db.documents.map((d) => (d.id === doc.id ? { ...d, current: false, history: [...d.history, { action: 'annullato' as const, at: now, by: 'admin' }] } : d)) }
+    })
+
   setDocumentExpiry: OasiRepository['setDocumentExpiry'] = (documentId, expiresOn, by) =>
     this.commit((db) => {
       const doc = db.documents.find((d) => d.id === documentId)

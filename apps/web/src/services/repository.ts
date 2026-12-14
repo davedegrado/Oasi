@@ -98,6 +98,10 @@ export interface OasiRepository {
   reviewDocument(documentId: string, decision: DocumentDecision, note: string): Promise<void>
   /** Data di scadenza scritta o corretta: dalla segreteria resta com'è, dall'interessata torna in verifica */
   setDocumentExpiry(documentId: string, expiresOn: string | null, by: string): Promise<void>
+  /** La segreteria segna il documento "in regola" con la scadenza (nessun file); sostituisce la versione attuale */
+  checkDocument(memberId: string, typeId: string, expiresOn: string | null, title?: string): Promise<void>
+  /** Annulla la registrazione della segreteria: il documento torna mancante */
+  uncheckDocument(memberId: string, typeId: string, title?: string): Promise<void>
   saveSharedDocument(doc: SharedDocument): Promise<void>
   deleteSharedDocument(id: string): Promise<void>
 
