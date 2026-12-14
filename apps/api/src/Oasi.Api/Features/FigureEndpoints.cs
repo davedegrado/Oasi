@@ -149,9 +149,13 @@ public static class FigureEndpoints
         {
             var m = ctx.Member();
             var subject = memberId ?? m.MemberId;
-            var staff = m.IsAdmin || m.IsTeacher;
             return await db.InTenant(m.TenantId, m.UserId, async (c, tx) =>
             {
+                // Osservazioni riservate: amministrazione e insegnanti che seguono l'atleta (sue classi o supplenza in corso),
+                // oppure tutti gli insegnanti se la palestra lo sceglie (feedbackVisibleToAllTeachers)
+                var staff = m.IsAdmin || (m.IsTeacher && (
+                    await c.ExecuteScalarAsync<bool>("select coalesce((app.settings() ->> 'feedbackVisibleToAllTeachers')::boolean, false)", transaction: tx)
+                    || await Relations.TeachesMember(c, tx, m, subject)));
                 if (subject != m.MemberId && !staff) await Relations.EnsureCanActFor(c, tx, m, subject, "view");
                 return await c.QueryAsync<FeedbackDto>(@"
                     select f.id, f.member_id, f.figure_id, f.author_member_id, a.first_name || ' ' || a.last_name as author_name, f.body, f.visible_to_student, f.created_at
@@ -166,13 +170,9 @@ public static class FigureEndpoints
             var m = ctx.Member();
             var id = await db.InTenant(m.TenantId, m.UserId, async (c, tx) =>
             {
-                if (!m.IsAdmin)
-                {
-                    // L'insegnante scrive solo per atlete delle proprie classi
-                    var ok = await c.ExecuteScalarAsync<bool>(@"select exists(select 1 from app.enrollments e join app.class_teachers t on t.class_id = e.class_id
-                        where e.member_id = @MemberId and e.status = 'approved' and t.member_id = @me)", new { input.MemberId, me = m.MemberId }, tx);
-                    if (!ok) throw ApiException.Forbidden("Puoi lasciare osservazioni solo alle atlete delle tue classi.");
-                }
+                // L'insegnante scrive solo per gli atleti che segue (sue classi o supplenza in corso)
+                if (!m.IsAdmin && !await Relations.TeachesMember(c, tx, m, input.MemberId))
+                    throw ApiException.Forbidden("Puoi lasciare osservazioni solo agli atleti delle tue classi o delle lezioni in cui sostituisci.");
                 return await c.ExecuteScalarAsync<Guid>(@"
                     insert into app.feedback (tenant_id, member_id, figure_id, author_member_id, body, visible_to_student)
                     values (app.current_tenant(), @MemberId, @FigureId, @me, @Body, coalesce(@VisibleToStudent, true)) returning id",

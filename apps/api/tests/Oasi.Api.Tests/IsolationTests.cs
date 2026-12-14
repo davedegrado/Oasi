@@ -159,6 +159,50 @@ public sealed class IsolationTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Osservazioni_riservate_solo_a_chi_segue_l_atleta_anche_in_supplenza()
+    {
+        var ilaria = ApiFixture.Id("oasi:member:stu-ilaria");
+        var classId = await api.Scalar<Guid>("select class_id from app.enrollments where member_id = @m and status = 'approved' limit 1", new { m = ilaria });
+        var teacherUser = await api.Scalar<Guid>(@"select ms.user_id from app.class_teachers ct join app.memberships ms on ms.member_id = ct.member_id
+            where ct.class_id = @c limit 1", new { c = classId });
+        var note = await api.For(Seed.OasiHost, Seed.OasiAdmin).PostAsJsonAsync("/v1/feedback", new { memberId = ilaria, body = "Riservata: spalla", visibleToStudent = false });
+        Assert.Equal(HttpStatusCode.Created, note.StatusCode);
+
+        async Task<HttpStatusCode> Read(Guid user) => (await api.For(Seed.OasiHost, user).GetAsync($"/v1/feedback?memberId={ilaria}")).StatusCode;
+        Assert.Equal(HttpStatusCode.OK, await Read(teacherUser));        // la sua insegnante
+        Assert.Equal(HttpStatusCode.Forbidden, await Read(Seed.Chiara)); // un'insegnante che non la segue
+
+        // Chiara sostituisce in una prossima lezione di Ilaria: vede note e progressi, e può scrivere un'osservazione
+        var lesson = await api.Scalar<Guid>("select id from app.lessons where class_id = @c and date > current_date and status <> 'cancelled' order by date limit 1", new { c = classId });
+        var chiaraMember = ApiFixture.Id("oasi:member:tch-chiara");
+        await api.Sql("update app.lessons set substitute_member_id = @s where id = @l", new { s = chiaraMember, l = lesson });
+        try
+        {
+            Assert.Equal(HttpStatusCode.OK, await Read(Seed.Chiara));
+            Assert.Equal(HttpStatusCode.OK, (await api.For(Seed.OasiHost, Seed.Chiara).GetAsync($"/v1/progress?memberId={ilaria}")).StatusCode);
+            Assert.Equal(HttpStatusCode.Created, (await api.For(Seed.OasiHost, Seed.Chiara).PostAsJsonAsync("/v1/feedback", new { memberId = ilaria, body = "Lezione in supplenza ok" })).StatusCode);
+            // Passato il giorno dopo la lezione l'accesso si chiude da solo
+            await api.Sql("update app.lessons set substitute_member_id = null where id = @l", new { l = lesson });
+            var past = await api.Scalar<Guid>("select id from app.lessons where class_id = @c and date < current_date - 1 order by date desc limit 1", new { c = classId });
+            await api.Sql("update app.lessons set substitute_member_id = @s where id = @l", new { s = chiaraMember, l = past });
+            Assert.Equal(HttpStatusCode.Forbidden, await Read(Seed.Chiara));
+            await api.Sql("update app.lessons set substitute_member_id = null where id = @l", new { l = past });
+        }
+        finally { await api.Sql("update app.lessons set substitute_member_id = null where substitute_member_id = @s", new { s = chiaraMember }); }
+
+        // Scelta della palestra: osservazioni riservate visibili a tutti gli insegnanti
+        var settings = await api.For(Seed.OasiHost, Seed.OasiAdmin).PutAsJsonAsync("/v1/settings", new { feedbackVisibleToAllTeachers = true });
+        Assert.Equal(HttpStatusCode.OK, settings.StatusCode);
+        try { Assert.Equal(HttpStatusCode.OK, await Read(Seed.Chiara)); }
+        finally { await api.For(Seed.OasiHost, Seed.OasiAdmin).PutAsJsonAsync("/v1/settings", new { feedbackVisibleToAllTeachers = false }); }
+        Assert.Equal(HttpStatusCode.BadRequest, (await api.For(Seed.OasiHost, Seed.OasiAdmin).PutAsJsonAsync("/v1/settings", new { feedbackVisibleToAllTeachers = "sì" })).StatusCode);
+        // L'atleta non vede la nota riservata
+        var ilariaUser = await api.Scalar<Guid>("select user_id from app.memberships where member_id = @m", new { m = ilaria });
+        var own = await api.For(Seed.OasiHost, ilariaUser).GetFromJsonAsync<JsonElement[]>("/v1/feedback");
+        Assert.DoesNotContain(own!, f => f.GetProperty("body").GetString() == "Riservata: spalla");
+    }
+
+    [Fact]
     public async Task Web_App_dentro_l_app_nativa_ammessa_dal_CORS_e_registrazione_del_telefono_per_le_push()
     {
         foreach (var origin in new[] { "capacitor://localhost", "https://localhost" })

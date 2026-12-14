@@ -246,6 +246,8 @@ export interface AssociationInfo {
     makeupLowerLevelAllowed?: boolean
     remindersEnabled: boolean
     progressVisibleToTeachers: boolean
+    /** Osservazioni riservate visibili a tutti gli insegnanti (altrimenti solo a chi segue l'atleta, anche in supplenza) */
+    feedbackVisibleToAllTeachers?: boolean
     trialLessonEnabled: boolean
   }
 }

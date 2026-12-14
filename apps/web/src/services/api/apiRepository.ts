@@ -424,7 +424,7 @@ export class ApiRepository implements OasiRepository {
       booking?: { opensHoursBefore?: number; closesHoursBefore?: number }
       classes?: { categories?: string[]; maxDisciplines?: number }
       makeups?: { allowLowerLevel?: boolean; requestOpensDaysBefore?: number | null; requestClosesDaysBefore?: number | null }
-      maxStudentsPerClass?: number; absenceNoticeHours?: number; remindersEnabled?: boolean; progressVisibleToTeachers?: boolean; trialLessonEnabled?: boolean
+      maxStudentsPerClass?: number; absenceNoticeHours?: number; remindersEnabled?: boolean; progressVisibleToTeachers?: boolean; feedbackVisibleToAllTeachers?: boolean; trialLessonEnabled?: boolean
     }
     const contacts = cfg.branding.contacts ?? {}
     const readerKey = v.role === 'allieva' ? `student:${v.memberId}` : v.role === 'insegnante' ? `teacher:${v.memberId}` : 'admin'
@@ -440,7 +440,8 @@ export class ApiRepository implements OasiRepository {
           bookingOpensHours: s.booking?.opensHoursBefore, bookingClosesHours: s.booking?.closesHoursBefore,
           makeupOpensDays: s.makeups?.requestOpensDaysBefore ?? undefined, makeupClosesDays: s.makeups?.requestClosesDaysBefore ?? undefined,
           classCategories: s.classes?.categories, maxDisciplines: s.classes?.maxDisciplines, makeupLowerLevelAllowed: s.makeups?.allowLowerLevel,
-          remindersEnabled: s.remindersEnabled ?? false, progressVisibleToTeachers: s.progressVisibleToTeachers ?? true, trialLessonEnabled: s.trialLessonEnabled ?? false,
+          remindersEnabled: s.remindersEnabled ?? false, progressVisibleToTeachers: s.progressVisibleToTeachers ?? true,
+          feedbackVisibleToAllTeachers: s.feedbackVisibleToAllTeachers ?? false, trialLessonEnabled: s.trialLessonEnabled ?? false,
         },
       },
       teachers,
@@ -687,7 +688,7 @@ export class ApiRepository implements OasiRepository {
         method: 'PUT',
         body: {
           maxStudentsPerClass: s.maxStudentsPerClass, absenceNoticeHours: s.absenceNoticeHours, remindersEnabled: s.remindersEnabled,
-          progressVisibleToTeachers: s.progressVisibleToTeachers, trialLessonEnabled: s.trialLessonEnabled,
+          progressVisibleToTeachers: s.progressVisibleToTeachers, feedbackVisibleToAllTeachers: s.feedbackVisibleToAllTeachers ?? false, trialLessonEnabled: s.trialLessonEnabled,
           booking: { opensHoursBefore: s.bookingOpensHours, closesHoursBefore: s.bookingClosesHours },
           makeups: { allowLowerLevel: s.makeupLowerLevelAllowed, requestOpensDaysBefore: s.makeupOpensDays ?? null, requestClosesDaysBefore: s.makeupClosesDays ?? null },
           classes: { categories: s.classCategories, maxDisciplines: s.maxDisciplines },

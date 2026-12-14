@@ -11,10 +11,21 @@ public static class Relations
         c.ExecuteScalarAsync<bool>("select exists(select 1 from app.class_teachers where class_id = @classId and member_id = @memberId)",
             new { classId, memberId = m.MemberId }, tx);
 
-    /// <summary>L'insegnante ha questa persona in una delle sue classi (iscrizione approvata)?</summary>
+    /// <summary>
+    /// L'insegnante segue questa persona? Sì se è iscritta (approvata) a una sua classe, oppure se l'insegnante
+    /// sostituisce in una lezione a cui la persona è attesa: dall'assegnazione della sostituzione fino al giorno
+    /// dopo la lezione, poi l'accesso si chiude da solo.
+    /// </summary>
     public static Task<bool> TeachesMember(IDbConnection c, IDbTransaction tx, Member m, Guid memberId) =>
-        c.ExecuteScalarAsync<bool>(@"select exists(select 1 from app.enrollments e join app.class_teachers ct on ct.class_id = e.class_id
-            where e.member_id = @memberId and e.status = 'approved' and ct.member_id = @me)", new { memberId, me = m.MemberId }, tx);
+        c.ExecuteScalarAsync<bool>(@"select
+            exists(select 1 from app.enrollments e join app.class_teachers ct on ct.class_id = e.class_id
+                   where e.member_id = @memberId and e.status = 'approved' and ct.member_id = @me)
+            or exists(select 1 from app.lessons l
+                   where l.substitute_member_id = @me and l.status <> 'cancelled' and l.date >= app.tenant_today() - 1
+                     and (exists(select 1 from app.enrollments e where e.class_id = l.class_id and e.member_id = @memberId and e.status = 'approved')
+                          or exists(select 1 from app.makeup_requests r where r.target_lesson_id = l.id and r.member_id = @memberId and r.status = 'approved')
+                          or exists(select 1 from app.lesson_bookings b where b.lesson_id = l.id and b.member_id = @memberId and b.status = 'booked')))",
+            new { memberId, me = m.MemberId }, tx);
 
     /// <summary>Admin, oppure insegnante assegnato alla classe.</summary>
     public static async Task EnsureCanManageClass(IDbConnection c, IDbTransaction tx, Member m, Guid classId)

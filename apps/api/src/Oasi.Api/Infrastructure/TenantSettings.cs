@@ -123,6 +123,9 @@ public sealed class TenantSettings
             throw ApiException.Invalid("packages.consumeOn deve essere attendance oppure booking.");
         if (patch["classes"]?["categories"] is { } cats && cats.AsArray().Any(c => string.IsNullOrWhiteSpace(c?.GetValue<string>())))
             throw ApiException.Invalid("Le categorie di classe non possono essere vuote.");
+        foreach (var flag in new[] { "progressVisibleToTeachers", "feedbackVisibleToAllTeachers" })
+            if (patch[flag] is { } f && f.GetValueKind() is not (JsonValueKind.True or JsonValueKind.False))
+                throw ApiException.Invalid($"{flag} deve essere vero o falso.");
         if (patch["makeups"]?["maxPerPlan"] is { } maxPerPlan && maxPerPlan.GetValueKind() == JsonValueKind.Number && maxPerPlan.GetValue<int>() < 0)
             throw ApiException.Invalid("makeups.maxPerPlan non può essere negativo.");
         return patch;
