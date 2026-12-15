@@ -16,6 +16,7 @@ import { FIXED_TENANT, TENANT_PICKER } from '@/native/app'
 import { PLATFORM } from '@/platform/platform'
 import { ROLE_LABEL } from '@/lib/labels'
 import { cn, fullName } from '@/lib/utils'
+import { LegalLinks } from '@/legal/LegalLinks'
 
 const ROLE_META: Record<Role, { icon: typeof UserRound; description: string }> = {
   allieva: { icon: UserRound, description: 'Calendario, archivio figure e progressi personali' },
@@ -174,6 +175,7 @@ export function RoleSwitcher({ open, onOpenChange }: { open: boolean; onOpenChan
           <LogOut /> {live ? 'Esci' : 'Schermata iniziale'}
         </Button>
       </div>
+      <LegalLinks className="mt-4 justify-center" linkClassName="text-ink-muted" />
     </Dialog>
   )
 }

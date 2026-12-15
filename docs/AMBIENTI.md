@@ -77,6 +77,18 @@ Configurazione pubblica in `apps/web/.env.platform` (indirizzo dell'API, progett
 - L'API accetta la palestra indicata nel percorso (`X-Oasi-Tenant`) solo dalle origini in `Platform__Origins`;
   ogni endpoint verifica comunque che l'utente faccia parte di quella palestra.
 
+### Termini di servizio e informativa privacy
+
+- Pagine pubbliche nell'app: `/termini` e `/privacy` (su nekoair.com, sui domini delle palestre e in `/gyms/<palestra>/`).
+  Link nella pagina di accesso, nell'elenco palestre e nel menu dell'account.
+- Al primo accesso l'utente spunta le due caselle e accetta; l'accettazione è registrata in
+  `platform.legal_acceptances` (utente, documento, versione, data, browser).
+- Testi: `apps/web/src/legal/terms.md` e `privacy.md`. I dati da completare sono tra `[[…]]` e compaiono evidenziati
+  con l'avviso "bozza" finché ce n'è almeno uno.
+- **Nuova versione**: cambia `LEGAL_VERSIONS` in `apps/web/src/legal/legal.ts` e, nello stesso momento, su Railway
+  `Legal__TermsVersion` / `Legal__PrivacyVersion` (senza variabili vale `2026-12-15`). Chi non ha accettato la
+  nuova versione la vede al prossimo accesso. Se le due versioni non coincidono l'accettazione viene rifiutata.
+
 ### Account di prova
 
 1. GitHub → Settings → Secrets → Actions → nuovo segreto `STAGING_DEMO_PASSWORD`.

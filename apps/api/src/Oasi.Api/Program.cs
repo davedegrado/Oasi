@@ -108,6 +108,7 @@ MemberEndpoints.Map(app);
 PlanEndpoints.Map(app);
 BookingEndpoints.Map(app);
 RoomEndpoints.Map(app);
+LegalEndpoints.Map(app);
 
 // All'avvio scrive nei log se il database risponde: su Railway si legge in Deploy Logs
 _ = Task.Run(async () =>

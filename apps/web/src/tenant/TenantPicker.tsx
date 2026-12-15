@@ -4,6 +4,7 @@ import { DEMO_TENANTS } from '@/data/tenants'
 import { api } from '@/services/api/http'
 import { asset } from '@/lib/assets'
 import { DATA_SOURCE } from './config'
+import { LegalLinks } from '@/legal/LegalLinks'
 
 /** Colori di NekoAir, presi dal logo */
 const NEKO = { black: '#000000', purple: '#7A2E9E', pink: '#E45AA2', mist: '#F6EEF8' }
@@ -97,6 +98,7 @@ export function TenantPicker({ onChoose }: { onChoose: (slug: string) => void })
             <ChevronRight className="size-5" style={{ color: NEKO.pink }} aria-hidden />
           </button>
         ))}
+        <LegalLinks className="justify-center pt-6" linkClassName="text-[#7A2E9E]" />
       </div>
     </div>
   )

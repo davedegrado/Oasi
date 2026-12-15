@@ -40,6 +40,7 @@ import { ManageFiguresPage } from '@/pages/shared/ManageFiguresPage'
 import { ManageFigureDetailPage } from '@/pages/shared/ManageFigureDetailPage'
 import { StudentJourneyPage } from '@/pages/shared/StudentJourneyPage'
 import { NotificationsPage } from '@/pages/shared/NotificationsPage'
+import { LegalPage } from '@/legal/LegalPage'
 
 /** Demo: ruoli simulati. Versione collegata all'API: accesso reale */
 const SessionProvider = ({ children }: { children: ReactNode }) =>
@@ -48,6 +49,11 @@ const SessionProvider = ({ children }: { children: ReactNode }) =>
 export default function App() {
   return (
     <Router basename={gymBasename()}>
+      <Routes>
+      {/* Termini e informativa: pubblici, anche senza palestra e senza accesso */}
+      <Route path="/termini" element={<LegalPage doc="terms" />} />
+      <Route path="/privacy" element={<LegalPage doc="privacy" />} />
+      <Route path="*" element={
       <TenantProvider>
       <SessionProvider>
         <ToastProvider>
@@ -127,6 +133,8 @@ export default function App() {
         </ToastProvider>
       </SessionProvider>
       </TenantProvider>
+      } />
+      </Routes>
     </Router>
   )
 }

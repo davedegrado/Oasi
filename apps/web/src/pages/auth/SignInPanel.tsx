@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
-import { Navigate } from 'react-router-dom'
-import { ArrowRight, GraduationCap, LoaderCircle, LogOut, Shield, UserRound } from 'lucide-react'
+import { Link, Navigate } from 'react-router-dom'
+import { ArrowRight, FileText, GraduationCap, LoaderCircle, LogOut, Shield, UserRound } from 'lucide-react'
+import { LEGAL, formatVersion, LEGAL_VERSIONS, type LegalDoc } from '@/legal/legal'
 import type { Role } from '@/types'
 import { Button } from '@/components/ui/button'
 import { Field, Input } from '@/components/ui/input'
@@ -76,6 +77,8 @@ export function SignInPanel() {
       </div>
     )
 
+  if (auth.status === 'legal') return <LegalConsent />
+
   if (auth.status === 'chooseRole')
     return (
       <div className="mt-7 grid gap-3">
@@ -126,5 +129,66 @@ export function SignInPanel() {
         Password dimenticata?
       </button>
     </form>
+  )
+}
+
+/** Primo accesso (o nuova versione dei testi): accettazione di termini di servizio e informativa privacy */
+function LegalConsent() {
+  const auth = useAuth()!
+  const [checked, setChecked] = useState<Record<LegalDoc, boolean>>({ terms: false, privacy: false })
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const accept = async () => {
+    setBusy(true)
+    setError(null)
+    try {
+      await auth.acceptLegal()
+    } catch (e) {
+      setError((e as Error).message)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="mt-7 grid gap-3">
+      <div className="flex items-start gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-cipria text-rosa-scuro">
+          <FileText className="size-5" />
+        </span>
+        <div>
+          <p className="font-semibold text-ink">Prima di entrare</p>
+          <p className="text-sm text-ink-soft">Leggi e accetta i termini di servizio e l’informativa privacy di NekoAir, l’app che la tua palestra usa.</p>
+        </div>
+      </div>
+      {(['terms', 'privacy'] as const).map((doc) => (
+        <label key={doc} className="flex cursor-pointer items-start gap-3 rounded-2xl border border-line bg-white p-3.5 text-sm text-ink">
+          <input
+            type="checkbox"
+            className="mt-0.5 size-5 shrink-0 accent-[var(--color-rosa-intenso)]"
+            checked={checked[doc]}
+            onChange={(e) => setChecked((c) => ({ ...c, [doc]: e.target.checked }))}
+          />
+          <span>
+            {doc === 'terms' ? 'Accetto i ' : 'Ho letto l’'}
+            <Link to={LEGAL[doc].path} className="font-semibold text-rosa-intenso underline-offset-2 hover:underline">
+              {doc === 'terms' ? 'termini di servizio' : 'informativa privacy'}
+            </Link>
+            <span className="block text-xs text-ink-muted">Versione del {formatVersion(LEGAL_VERSIONS[doc])}</span>
+          </span>
+        </label>
+      ))}
+      {error && (
+        <p role="alert" className="rounded-2xl bg-danger-soft p-3 text-sm text-danger">
+          {error}
+        </p>
+      )}
+      <Button size="lg" disabled={!checked.terms || !checked.privacy || busy} onClick={() => void accept()}>
+        {busy ? <LoaderCircle className="animate-spin" /> : <ArrowRight />} Accetta e continua
+      </Button>
+      <Button variant="ghost" onClick={() => void auth.signOut()}>
+        <LogOut /> Esci
+      </Button>
+    </div>
   )
 }

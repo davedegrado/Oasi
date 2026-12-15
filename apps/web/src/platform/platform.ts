@@ -32,7 +32,9 @@ export function platformGym(): string | null {
 /** Base delle rotte della palestra (per il router) */
 export function gymBasename(): string | undefined {
   const gym = platformGym()
-  return gym ? `${BASE}gyms/${gym}` : undefined
+  if (gym) return `${BASE}gyms/${gym}`
+  // Elenco palestre della piattaforma: le pagine pubbliche (es. /termini) stanno sotto la base
+  return PLATFORM && BASE !== '/' ? BASE.slice(0, -1) : undefined
 }
 
 export const gymUrl = (slug: string) => `${BASE}gyms/${slug}/`

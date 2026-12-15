@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils'
 import { photo } from '@/lib/assets'
 import { DATA_SOURCE } from '@/tenant/config'
 import { SignInPanel } from './SignInPanel'
+import { LegalLinks } from '@/legal/LegalLinks'
 
 const ROLES: { role: Role; title: string; subtitle: string; icon: typeof UserRound; accent: string }[] = [
   {
@@ -123,6 +124,7 @@ export function WelcomePage() {
               </p>
             )}
             {DATA_SOURCE === 'demo' && <p className="mt-1">Demo dimostrativa: nessun accesso reale, dati simulati e salvati solo su questo dispositivo.</p>}
+            <LegalLinks className="mt-2" linkClassName="text-ink-soft" />
           </div>
         </div>
       </div>

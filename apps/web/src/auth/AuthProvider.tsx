@@ -2,10 +2,11 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import type { Role } from '@/types'
 import { DemoContext } from '@/context/demo-context'
 import { apiRepository } from '@/services'
-import { api } from '@/services/api/http'
+import { ApiError, api } from '@/services/api/http'
+import { LEGAL_VERSIONS } from '@/legal/legal'
 import { platformGym } from '@/platform/platform'
 import { supabase } from './supabase'
-import { AuthContext, type AuthStatus, type MeResponse } from './auth-context'
+import { AuthContext, type AuthStatus, type LegalStatus, type MeResponse } from './auth-context'
 
 const ROLE_OF: Record<string, Role> = { admin: 'admin', teacher: 'insegnante', student: 'allieva', guardian: 'allieva' }
 const ORDER: Role[] = ['allieva', 'insegnante', 'admin']
@@ -38,6 +39,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [role, setRole] = useState<Role | null>(savedRole)
   const [error, setError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
+  const [legal, setLegal] = useState<LegalStatus | null>(null)
+  // Termini e informativa da accettare (primo accesso o nuova versione)
+  const legalPending = !!legal && !(legal.terms.accepted && legal.privacy.accepted)
 
   const roles = useMemo(
     () => ORDER.filter((r) => (me?.current?.roles ?? []).some((x) => ROLE_OF[x] === r)),
@@ -54,14 +58,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (cancelled) return
       if (!data.session) {
         setMe(null)
+        setLegal(null)
         setStatus('signedOut')
         await apiRepository?.setViewer(null)
         return
       }
       setStatus('loading')
       try {
-        const result = await api<MeResponse>('/v1/me')
+        const [result, legalStatus] = await Promise.all([
+          api<MeResponse>('/v1/me'),
+          // Un'API precedente a questa funzione risponde 404: nessuna accettazione da chiedere
+          api<LegalStatus>('/v1/legal/status').catch((e) => {
+            if (e instanceof ApiError && e.status === 404) return null
+            throw e
+          }),
+        ])
         if (cancelled) return
+        setLegal(legalStatus)
         setMe(result)
         if (!result.current) setStatus('noAccess')
       } catch (e) {
@@ -88,7 +101,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Dati: si leggono quando ruolo e profilo sono noti
   useEffect(() => {
-    if (!me?.current || !activeRole) return
+    if (!me?.current || !activeRole || legalPending) return
     let cancelled = false
     apiRepository!
       .setViewer({ role: activeRole, memberId: me.current.memberId })
@@ -103,7 +116,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true
     }
-  }, [me, activeRole])
+  }, [me, activeRole, legalPending])
 
   const choose = useCallback((r: Role) => {
     setStatus('loading')
@@ -118,7 +131,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   // Profilo noto ma ruolo da scegliere (più ruoli nella palestra)
-  const effectiveStatus: AuthStatus = status === 'loading' && me?.current && !activeRole ? 'chooseRole' : status
+  const effectiveStatus: AuthStatus =
+    status === 'loading' && me?.current && legalPending ? 'legal' : status === 'loading' && me?.current && !activeRole ? 'chooseRole' : status
+
+  const acceptLegal = useCallback(async () => {
+    try {
+      await api('/v1/legal/accept', { method: 'POST', body: { termsVersion: LEGAL_VERSIONS.terms, privacyVersion: LEGAL_VERSIONS.privacy } })
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 409) throw new Error('I testi sono stati aggiornati: ricarica la pagina per leggere la versione in vigore.')
+      throw e
+    }
+    setLegal((l) => l && { terms: { ...l.terms, accepted: true }, privacy: { ...l.privacy, accepted: true } })
+  }, [])
 
   const auth = useMemo(
     () => ({
@@ -139,8 +163,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setError(null)
         setAttempt((a) => a + 1)
       },
+      acceptLegal,
     }),
-    [effectiveStatus, me, roles, error, signOut],
+    [effectiveStatus, me, roles, error, signOut, acceptLegal],
   )
 
   // Le schermate usano la "persona" della demo: qui è l'utente collegato, nel ruolo scelto

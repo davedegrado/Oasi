@@ -7,7 +7,12 @@ export interface MeResponse {
   profile: { id: string; firstName: string; lastName: string; email: string | null } | null
 }
 
-export type AuthStatus = 'loading' | 'signedOut' | 'noAccess' | 'chooseRole' | 'ready' | 'error'
+export type AuthStatus = 'loading' | 'signedOut' | 'noAccess' | 'legal' | 'chooseRole' | 'ready' | 'error'
+
+export interface LegalStatus {
+  terms: { version: string; accepted: boolean }
+  privacy: { version: string; accepted: boolean }
+}
 
 export interface AuthContextValue {
   status: AuthStatus
@@ -19,6 +24,8 @@ export interface AuthContextValue {
   sendResetLink: (email: string) => Promise<void>
   signOut: () => Promise<void>
   retry: () => void
+  /** Accetta termini e informativa nella versione mostrata dall'app (primo accesso o nuova versione) */
+  acceptLegal: () => Promise<void>
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null)
