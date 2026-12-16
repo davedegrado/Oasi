@@ -40,6 +40,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
   const [legal, setLegal] = useState<LegalStatus | null>(null)
+  // Link "password dimenticata": prima di entrare si sceglie la nuova password
+  const [recovery, setRecovery] = useState(false)
   // Termini e informativa da accettare (primo accesso o nuova versione)
   const legalPending = !!legal && !(legal.terms.accepted && legal.privacy.accepted)
 
@@ -85,6 +87,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     supabase().then((client) => {
       const { data } = client.auth.onAuthStateChange((event) => {
+        if (event === 'PASSWORD_RECOVERY') setRecovery(true)
         if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') void loadMe()
       })
       unsubscribe = () => data.subscription.unsubscribe()
@@ -131,8 +134,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   // Profilo noto ma ruolo da scegliere (più ruoli nella palestra)
-  const effectiveStatus: AuthStatus =
-    status === 'loading' && me?.current && legalPending ? 'legal' : status === 'loading' && me?.current && !activeRole ? 'chooseRole' : status
+  const effectiveStatus: AuthStatus = recovery
+    ? 'newPassword'
+    : status === 'loading' && me?.current && legalPending ? 'legal' : status === 'loading' && me?.current && !activeRole ? 'chooseRole' : status
 
   const acceptLegal = useCallback(async () => {
     try {
@@ -164,6 +168,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setAttempt((a) => a + 1)
       },
       acceptLegal,
+      finishRecovery: () => setRecovery(false),
     }),
     [effectiveStatus, me, roles, error, signOut, acceptLegal],
   )
@@ -171,14 +176,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Le schermate usano la "persona" della demo: qui è l'utente collegato, nel ruolo scelto
   const persona = useMemo(
     () => ({
-      persona: status === 'ready' && activeRole && me?.current ? { role: activeRole, userId: me.current.memberId } : null,
+      persona: status === 'ready' && !recovery && activeRole && me?.current ? { role: activeRole, userId: me.current.memberId } : null,
       roles,
       selectRole: (r: Role) => roles.includes(r) && choose(r),
       enterAs: (r: Role) => roles.includes(r) && choose(r),
       setUserId: () => undefined,
       exit: () => void signOut(),
     }),
-    [status, activeRole, me, roles, choose, signOut],
+    [status, recovery, activeRole, me, roles, choose, signOut],
   )
 
   return (

@@ -2,7 +2,7 @@ import { BrowserRouter, HashRouter, MemoryRouter, Navigate, Route, Routes } from
 
 // Nella versione pubblicata come pagina statica incorporata si usa un router in memoria
 const Router = import.meta.env.VITE_ROUTER === 'memory' ? MemoryRouter : import.meta.env.VITE_ROUTER === 'hash' ? HashRouter : BrowserRouter
-import type { ReactNode } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import { DemoProvider } from '@/context/DemoProvider'
 import { AuthProvider } from '@/auth/AuthProvider'
 import { DATA_SOURCE } from '@/tenant/config'
@@ -41,6 +41,10 @@ import { ManageFigureDetailPage } from '@/pages/shared/ManageFigureDetailPage'
 import { StudentJourneyPage } from '@/pages/shared/StudentJourneyPage'
 import { NotificationsPage } from '@/pages/shared/NotificationsPage'
 import { LegalPage } from '@/legal/LegalPage'
+import { InvitePage } from '@/pages/auth/InvitePage'
+
+/** Console dello staff di NekoAir: caricata solo da chi la apre */
+const ConsolePage = lazy(() => import('@/console/ConsolePage'))
 
 /** Demo: ruoli simulati. Versione collegata all'API: accesso reale */
 const SessionProvider = ({ children }: { children: ReactNode }) =>
@@ -53,6 +57,9 @@ export default function App() {
       {/* Termini e informativa: pubblici, anche senza palestra e senza accesso */}
       <Route path="/termini" element={<LegalPage doc="terms" />} />
       <Route path="/privacy" element={<LegalPage doc="privacy" />} />
+      {DATA_SOURCE === 'api' && (
+        <Route path="/console/*" element={<Suspense fallback={<div className="min-h-dvh bg-black" />}><ConsolePage /></Suspense>} />
+      )}
       <Route path="*" element={
       <TenantProvider>
       <SessionProvider>
@@ -61,6 +68,7 @@ export default function App() {
           <NavigationTracker />
           <Routes>
             <Route path="/" element={<WelcomePage />} />
+            <Route path="/invito" element={<InvitePage />} />
 
             <Route
               path="/allieva"

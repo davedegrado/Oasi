@@ -6,6 +6,7 @@ name: Database di prova (Supabase)
 #   STAGING_DATABASE_URL       Supabase → Connect → "Session pooler" (con la password del database al posto di [YOUR-PASSWORD])
 #   STAGING_OASI_API_PASSWORD  password a scelta per il ruolo con cui si collegherà l'API (la stessa andrà su Railway)
 #   STAGING_DEMO_PASSWORD      password degli account di prova (atleti, insegnanti, segreteria) per la versione "ufficiale"
+#   PLATFORM_OWNER_EMAIL       email del titolare di NekoAir: diventa staff "owner" e apre la console (/console)
 on:
   workflow_dispatch:
     inputs:
@@ -15,6 +16,10 @@ on:
         default: true
       demo_accounts:
         description: "Crea o aggiorna gli account di prova (serve il segreto STAGING_DEMO_PASSWORD)"
+        type: boolean
+        default: false
+      staff_owner:
+        description: "Registra il titolare come staff della console (serve il segreto PLATFORM_OWNER_EMAIL)"
         type: boolean
         default: false
 
@@ -52,3 +57,11 @@ jobs:
         run: |
           [ -n "$DEMO_PASSWORD" ] || { echo "::error::Manca il segreto STAGING_DEMO_PASSWORD"; exit 1; }
           psql "$DATABASE_URL" -X -q -v pw="$DEMO_PASSWORD" -f db/deploy/demo-accounts.sql
+      - name: Staff della console
+        if: ${{ inputs.staff_owner }}
+        env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+          OWNER_EMAIL: ${{ secrets.PLATFORM_OWNER_EMAIL }}
+        run: |
+          [ -n "$OWNER_EMAIL" ] || { echo "::error::Manca il segreto PLATFORM_OWNER_EMAIL"; exit 1; }
+          psql "$DATABASE_URL" -X -q -v email="$OWNER_EMAIL" -f db/deploy/staff-owner.sql

@@ -5,7 +5,7 @@ namespace Oasi.Api.Security;
 
 public sealed record Staff(Guid UserId, string Role, string[] Permissions)
 {
-    public bool Can(string permission) => Role == "owner" || Permissions.Contains(permission);
+    public bool Can(string permission) => permission.Length == 0 || Role == "owner" || Permissions.Contains(permission);
 }
 
 /// <summary>Area Super Admin: solo lo staff della piattaforma, con permesso specifico.</summary>

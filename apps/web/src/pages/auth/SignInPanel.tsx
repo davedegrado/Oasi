@@ -9,6 +9,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { useDemo } from '@/hooks/useDemo'
 import { ROLE_HOME } from '@/context/demo-context'
 import { cn } from '@/lib/utils'
+import { NewPassword } from '@/auth/NewPassword'
 
 const ROLE_CARD: Record<Role, { title: string; subtitle: string; icon: typeof UserRound; accent: string }> = {
   allieva: { title: 'Atleta', subtitle: 'Lezioni, piani, eventi e progressi', icon: UserRound, accent: 'bg-rosa-intenso text-white' },
@@ -74,6 +75,13 @@ export function SignInPanel() {
             <LogOut /> Esci
           </Button>
         </div>
+      </div>
+    )
+
+  if (auth.status === 'newPassword')
+    return (
+      <div className="mt-7">
+        <NewPassword onDone={auth.finishRecovery} />
       </div>
     )
 

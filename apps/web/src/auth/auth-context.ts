@@ -7,7 +7,7 @@ export interface MeResponse {
   profile: { id: string; firstName: string; lastName: string; email: string | null } | null
 }
 
-export type AuthStatus = 'loading' | 'signedOut' | 'noAccess' | 'legal' | 'chooseRole' | 'ready' | 'error'
+export type AuthStatus = 'loading' | 'signedOut' | 'newPassword' | 'noAccess' | 'legal' | 'chooseRole' | 'ready' | 'error'
 
 export interface LegalStatus {
   terms: { version: string; accepted: boolean }
@@ -26,6 +26,8 @@ export interface AuthContextValue {
   retry: () => void
   /** Accetta termini e informativa nella versione mostrata dall'app (primo accesso o nuova versione) */
   acceptLegal: () => Promise<void>
+  /** Nuova password scelta dopo il link "password dimenticata" */
+  finishRecovery: () => void
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null)

@@ -77,6 +77,29 @@ Configurazione pubblica in `apps/web/.env.platform` (indirizzo dell'API, progett
 - L'API accetta la palestra indicata nel percorso (`X-Oasi-Tenant`) solo dalle origini in `Platform__Origins`;
   ogni endpoint verifica comunque che l'utente faccia parte di quella palestra.
 
+### Console di NekoAir (staff della piattaforma)
+
+- Indirizzo: `https://nekoair.com/console`. Si apre solo agli account in `platform.staff` (ruolo `owner` o
+  collaboratore con permessi).
+- Cosa si fa: palestre (nuova, stato, funzioni incluse, indirizzi), configurazione di base (nomi, nome dell'app,
+  colori, contatti, presenza nell'elenco di NekoAir), amministratori (invito con link da mandare anche a mano,
+  revoca), eliminazione dei dati di prova, registro delle operazioni. **Non** mostra i dati degli iscritti.
+- Primo accesso del titolare:
+  1. GitHub → Settings → Secrets → Actions → nuovo segreto `PLATFORM_OWNER_EMAIL` (la tua email).
+  2. Actions → *Database di prova (Supabase)* → Run workflow con "Registra il titolare come staff della console"
+     (crea l'account se non esiste).
+  3. Su `nekoair.com/console` → "Password dimenticata o primo accesso?" → link per email → scegli la password.
+     Supabase → Authentication → URL Configuration → Redirect URLs deve contenere `https://nekoair.com/**`.
+
+### Inviti
+
+- Link `https://<dominio della palestra>/invito?token=…`, valido 72 ore e una sola volta. Lo crea la console
+  (amministratori) o l'amministrazione della palestra (insegnanti, atleti); torna sempre a chi invita, così si
+  può mandare anche senza email.
+- Chi non ha un account sceglie la password nella pagina dell'invito: l'API crea l'account in Supabase Auth con
+  l'email dell'invito già confermata (serve `Storage__ServiceKey` o `Auth__ServiceKey` su Railway). Chi ha già un
+  account entra con la sua password e accetta.
+
 ### Termini di servizio e informativa privacy
 
 - Pagine pubbliche nell'app: `/termini` e `/privacy` (su nekoair.com, sui domini delle palestre e in `/gyms/<palestra>/`).

@@ -18,6 +18,7 @@ builder.Services.AddSingleton(sp => NpgsqlDataSource.Create(DbConnection.Build(s
 builder.Services.AddSingleton<Db>();
 builder.Services.AddMemoryCache();
 builder.Services.AddHttpClient<IEmailSender, ResendEmailSender>();
+builder.Services.AddHttpClient<Oasi.Api.Security.IAuthAdmin, Oasi.Api.Security.SupabaseAuthAdmin>();
 builder.Services.AddSingleton<DomainAllowList>();
 // File: Supabase Storage in produzione, disco locale in sviluppo e test
 if (!string.IsNullOrEmpty(config["Storage:SupabaseUrl"])) builder.Services.AddHttpClient<IFileStorage, SupabaseFileStorage>();
@@ -99,6 +100,7 @@ FigureEndpoints.Map(app);
 EventEndpoints.Map(app);
 InvitationEndpoints.Map(app);
 PlatformEndpoints.Map(app);
+Oasi.Api.Features.Platform.ConsoleEndpoints.Map(app);
 DisciplineEndpoints.Map(app);
 ClosureEndpoints.Map(app);
 DocumentEndpoints.Map(app);

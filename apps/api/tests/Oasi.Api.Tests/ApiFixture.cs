@@ -4,6 +4,9 @@ using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Oasi.Api.Security;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
@@ -55,7 +58,11 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
             ["RateLimits:AnonymousPerMinute"] = "1000000",
             ["RateLimits:SensitivePer10Minutes"] = "1000000",
         }));
+        builder.ConfigureTestServices(s => s.AddSingleton<IAuthAdmin>(Accounts));
     }
+
+    /// <summary>Account creati dagli inviti (al posto di Supabase Auth)</summary>
+    public FakeAuthAdmin Accounts { get; } = new();
 
     /// <summary>Client HTTP che si presenta come la Web App di un dominio, con il token di un utente.</summary>
     public HttpClient For(string host, Guid? userId = null, string? email = null)
@@ -161,5 +168,18 @@ public static class Seed
             if (res.IsSuccessStatusCode) return id;
         }
         throw new InvalidOperationException("Nessuna lezione futura su cui annunciare un'assenza");
+    }
+}
+
+/// <summary>Supabase Auth simulato: crea account con un id nuovo; le email già registrate rispondono "esiste"</summary>
+public sealed class FakeAuthAdmin : IAuthAdmin
+{
+    public System.Collections.Concurrent.ConcurrentDictionary<string, Guid> Users { get; } = new();
+
+    public Task<AccountResult> CreateUser(string email, string password, CancellationToken ct = default)
+    {
+        if (password.Length < 8) return Task.FromResult(new AccountResult(AccountOutcome.WeakPassword, Message: "Password troppo debole."));
+        var id = Guid.NewGuid();
+        return Task.FromResult(Users.TryAdd(email, id) ? new AccountResult(AccountOutcome.Created, id) : new AccountResult(AccountOutcome.Exists));
     }
 }
