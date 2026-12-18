@@ -76,16 +76,16 @@ public sealed class RevisionTests(ApiFixture api)
     [Fact]
     public async Task Sostituzione_richiesta_crea_nuova_versione_collegata_allo_stesso_profilo()
     {
-        var type = await CreateType("Certificato medico sportivo", "medical", validity: 12);
+        var type = await CreateType("Tessera federale", "personal", validity: 12);
         var martina = api.For(Seed.OasiHost, Martina);
         var admin = api.For(Seed.OasiHost, Seed.OasiAdmin);
-        var first = (await (await martina.PostAsync("/v1/documents", Upload(type, "certificato.pdf", "vecchio"))).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        var first = (await (await martina.PostAsync("/v1/documents", Upload(type, "tessera.pdf", "vecchio"))).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
 
         // Richiesta di sostituzione senza spiegazione: rifiutata
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync($"/v1/documents/{first}/review", new { action = "request_replacement" })).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsJsonAsync($"/v1/documents/{first}/review", new { action = "request_replacement", note = "Il certificato è illeggibile" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsJsonAsync($"/v1/documents/{first}/review", new { action = "request_replacement", note = "La tessera è illeggibile" })).StatusCode);
 
-        var second = (await (await martina.PostAsync("/v1/documents", Upload(type, "certificato-nuovo.pdf", "nuovo"))).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        var second = (await (await martina.PostAsync("/v1/documents", Upload(type, "tessera-nuova.pdf", "nuovo"))).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
         var profile = await martina.GetFromJsonAsync<JsonElement>($"/v1/members/{MartinaMember}/documents");
         var current = profile.GetProperty("documents").EnumerateArray().Single(d => d.GetProperty("typeId").GetGuid() == type);
         Assert.Equal(second, current.GetProperty("id").GetGuid());

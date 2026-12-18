@@ -23,6 +23,17 @@ export function documentState(doc: MemberDocument | undefined, today = todayISO(
 export const needsAction = (s: DocumentState) => s === 'mancante' || s === 'scaduto' || s === 'da_sostituire' || s === 'rifiutato' || s === 'in_scadenza'
 
 /** Documento senza tipologia: chi carica sceglie il titolo e, se serve, la scadenza */
+/**
+ * Caricamento dei file dei certificati medici. Per ora disattivato su tutta la piattaforma (anche l'API lo rifiuta):
+ * la segreteria vede il certificato in sede e lo segna in regola con la scadenza.
+ */
+export const MEDICAL_UPLOADS_ENABLED = false
+
+/** Niente caricamenti per questa tipologia: palestra con documenti registrati dalla segreteria, o certificato medico. */
+export function uploadsBlocked(db: OasiDatabase, type: DocumentType): boolean {
+  return !!db.association.settings.documentsCheckedByAdmin || (!MEDICAL_UPLOADS_ENABLED && type.category === 'certificato_medico')
+}
+
 export const FREE_TYPE: DocumentType = {
   id: '',
   name: 'Altro documento',

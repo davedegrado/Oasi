@@ -21,6 +21,12 @@ public static class DocumentEndpoints
     public static readonly string[] AllowedTypes = ["application/pdf", "image/jpeg", "image/png", "image/webp", "image/heic"];
     public static readonly string[] Categories = ["personal", "enrollment", "waiver", "consent", "medical", "other"];
 
+    /// <summary>
+    /// Caricamento dei file dei certificati medici (tipologie di categoria "medical"). Per ora disattivato per tutte le
+    /// palestre: nessun dato sanitario come file sulla piattaforma; la segreteria registra solo "in regola fino al…".
+    /// </summary>
+    public const bool MedicalUploadsEnabled = false;
+
     public sealed class DocumentTypeDto
     {
         public Guid Id { get; init; }
@@ -232,6 +238,9 @@ public static class DocumentEndpoints
                 var type = typeId is null ? null
                     : await c.QuerySingleOrDefaultAsync<DocumentTypeDto>("select * from app.document_types where id = @typeId and is_active", new { typeId }, tx)
                       ?? throw ApiException.Invalid("Tipologia di documento non disponibile.");
+                // Certificati medici: per ora nessun file sulla piattaforma, la segreteria li segna in regola con la scadenza
+                if (type is not null && type.Category == "medical" && !MedicalUploadsEnabled)
+                    throw ApiException.Forbidden("I certificati medici non si caricano: portali in segreteria, che li segna in regola con la scadenza.");
                 if (type is not null && !m.IsAdmin && !await c.ExecuteScalarAsync<bool>("select app.document_type_applies(@memberId, @audience)", new { memberId, audience = type.Audience }, tx))
                     throw ApiException.Invalid("Questa tipologia di documento non riguarda questo profilo.");
                 if (type is not null && type.RequiredCount > 1 && title.Length == 0) throw ApiException.Invalid($"Dai un titolo al documento: per «{type.Name}» ne servono {type.RequiredCount}.");
@@ -381,13 +390,15 @@ public static class DocumentEndpoints
             var m = ctx.Member();
             var status = await db.InTenant(m.TenantId, m.UserId, async (c, tx) =>
             {
-                var d = await c.QuerySingleOrDefaultAsync<(Guid MemberId, bool IsCurrent, string Status, bool ExpiryRequired)?>(@"
-                    select d.member_id, d.is_current, d.status, coalesce(t.expiry_required, d.type_id is null) from app.documents d left join app.document_types t on t.id = d.type_id
+                var d = await c.QuerySingleOrDefaultAsync<(Guid MemberId, bool IsCurrent, string Status, bool ExpiryRequired, string? Category)?>(@"
+                    select d.member_id, d.is_current, d.status, coalesce(t.expiry_required, d.type_id is null), t.category from app.documents d left join app.document_types t on t.id = d.type_id
                     where d.id = @id for update of d", new { id }, tx) ?? throw ApiException.NotFound("Documento");
                 if (!m.IsAdmin)
                 {
                     if ((await TenantSettings.Load(c, tx)).Documents.Mode == "admin_check")
                         throw ApiException.Forbidden("Nella tua palestra le scadenze dei documenti le registra la segreteria.");
+                    if (d.Category == "medical" && !MedicalUploadsEnabled)
+                        throw ApiException.Forbidden("La scadenza del certificato medico la registra la segreteria.");
                     await Relations.EnsureCanActFor(c, tx, m, d.MemberId, "consents");
                 }
                 if (!d.IsCurrent) throw ApiException.Conflict("not_current", "È una versione precedente: correggi quella attuale.");

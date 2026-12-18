@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { useDatabase } from '@/hooks/useDatabase'
 import { DOCUMENT_CATEGORY_LABEL } from '@/lib/labels'
 import { cn } from '@/lib/utils'
-import { documentSummary, memberDocuments, needsAction, type MemberDocumentRow, periodDue, FREE_TYPE } from '@/services/documents'
+import { documentSummary, memberDocuments, needsAction, type MemberDocumentRow, periodDue, FREE_TYPE, uploadsBlocked, MEDICAL_UPLOADS_ENABLED } from '@/services/documents'
 import { DocumentStateBadge } from './DocumentBits'
 import { fmtDay } from './documentUtils'
 import { CheckDocumentDialog, DocumentDetailDialog, UploadDocumentDialog } from './DocumentDialogs'
@@ -56,6 +56,8 @@ export function MemberDocumentsPanel({ memberId, mode }: { memberId: string; mod
           {rows.map((row) => {
             const { type, doc, state } = row
             const action = needsAction(state)
+            // Nessun caricamento: si segna in regola dalla segreteria
+            const noUpload = uploadsBlocked(db, type)
             return (
               <li key={row.key} className={cn('rounded-2xl border p-3', action && mode === 'allieva' ? 'border-warn/40 bg-warn-soft/40' : 'border-line/70 bg-white')}>
                 <div className="flex items-start gap-3">
@@ -78,7 +80,7 @@ export function MemberDocumentsPanel({ memberId, mode }: { memberId: string; mod
                   </button>
                   <div className="flex shrink-0 flex-col items-end gap-2">
                     <DocumentStateBadge state={state} />
-                    {mode === 'allieva' && !byAdmin && state !== 'approvato' && state !== 'in_verifica' && (
+                    {mode === 'allieva' && !noUpload && state !== 'approvato' && state !== 'in_verifica' && (
                       <Button size="sm" variant={state === 'mancante' ? 'primary' : 'outline'} onClick={() => setUpload(row)}>
                         <Upload /> {doc ? 'Sostituisci' : 'Carica'}
                       </Button>
@@ -88,12 +90,12 @@ export function MemberDocumentsPanel({ memberId, mode }: { memberId: string; mod
                         Verifica <ChevronRight />
                       </Button>
                     )}
-                    {mode === 'admin' && byAdmin && type.id !== '' && doc?.status !== 'in_verifica' && (
+                    {mode === 'admin' && noUpload && type.id !== '' && doc?.status !== 'in_verifica' && (
                       <Button size="sm" variant={state === 'approvato' ? 'outline' : 'primary'} onClick={() => setCheck(row)}>
                         <FileCheck2 /> {doc?.current && doc.checkedByAdmin ? 'Modifica' : 'Segna in regola'}
                       </Button>
                     )}
-                    {mode === 'admin' && !byAdmin && !doc && (
+                    {mode === 'admin' && !noUpload && !doc && (
                       <Button size="sm" variant="outline" onClick={() => setUpload(row)}>
                         <Upload /> Carica
                       </Button>
@@ -123,7 +125,10 @@ export function MemberDocumentsPanel({ memberId, mode }: { memberId: string; mod
         )}
         {mode === 'allieva' && !byAdmin && (
           <p className="mt-4 flex items-start gap-2 text-xs text-ink-muted">
-            <FileSignature className="mt-0.5 size-3.5 shrink-0" />I moduli si firmano a mano e si caricano come scansione o foto. I documenti sono visibili solo a te e alla segreteria. Il certificato medico è un dato riservato e non è accessibile alle insegnanti.
+            <FileSignature className="mt-0.5 size-3.5 shrink-0" />
+            {MEDICAL_UPLOADS_ENABLED
+              ? 'I moduli si firmano a mano e si caricano come scansione o foto. I documenti sono visibili solo a te e alla segreteria. Il certificato medico è un dato riservato e non è accessibile alle insegnanti.'
+              : 'I moduli si firmano a mano e si caricano come scansione o foto. I documenti sono visibili solo a te e alla segreteria. Il certificato medico non si carica: portalo in segreteria, che lo segna in regola con la scadenza.'}
           </p>
         )}
       </CardContent>
@@ -134,7 +139,7 @@ export function MemberDocumentsPanel({ memberId, mode }: { memberId: string; mod
           row={current}
           mode={mode}
           onClose={() => setDetail(null)}
-          onReplace={byAdmin ? undefined : () => {
+          onReplace={uploadsBlocked(db, current.type) ? undefined : () => {
             setDetail(null)
             setUpload(current)
           }}

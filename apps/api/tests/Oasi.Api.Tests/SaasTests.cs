@@ -406,11 +406,11 @@ public sealed class SaasTests(ApiFixture api)
             var enrollment = await CreatedId(await greta.PostAsJsonAsync("/v1/enrollments", new { classId = Seed.ClassCerchioAdv, planId = await PlanId("Agonismo Teen") }));
             Assert.Equal("certificate_required", await ErrorType(await Admin.PostAsJsonAsync($"/v1/enrollments/{enrollment}/decision", new { approve = true })));
 
-            // Il certificato va caricato con la scadenza; finché non è approvato non basta
-            Assert.Equal(HttpStatusCode.BadRequest, (await greta.PostAsync("/v1/documents", Upload(certType, "agonistico.pdf", "certificato", expiresOn: ""))).StatusCode);
-            var docId = await CreatedId(await greta.PostAsync("/v1/documents", Upload(certType, "agonistico.pdf", "certificato", expiresOn: InDays(300))));
-            Assert.Equal("certificate_required", await ErrorType(await Admin.PostAsJsonAsync($"/v1/enrollments/{enrollment}/decision", new { approve = true })));
-            Assert.Equal(HttpStatusCode.OK, (await Admin.PostAsJsonAsync($"/v1/documents/{docId}/review", new { action = "approve" })).StatusCode);
+            // Il certificato non si carica (per ora nessun file sanitario): la segreteria lo segna in regola con la scadenza
+            Assert.Equal(HttpStatusCode.Forbidden, (await greta.PostAsync("/v1/documents", Upload(certType, "agonistico.pdf", "certificato", expiresOn: InDays(300)))).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, (await Admin.PutAsJsonAsync($"/v1/members/{gretaId}/document-checks/{certType}", new { })).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await Admin.PutAsJsonAsync($"/v1/members/{gretaId}/document-checks/{certType}", new { expiresOn = InDays(300) })).StatusCode);
+            var docId = await api.Scalar<Guid>("select id from app.documents where member_id = @gretaId and type_id = @certType and is_current", new { gretaId, certType });
             Assert.Equal(HttpStatusCode.OK, (await Admin.PostAsJsonAsync($"/v1/enrollments/{enrollment}/decision", new { approve = true })).StatusCode);
 
             // Badge AGONISTA per amministrazione e insegnanti; certificato scaduto → di nuovo mancante

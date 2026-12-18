@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Field, Input, Textarea } from '@/components/ui/input'
 import { useDatabase, useRepository } from '@/hooks/useDatabase'
 import { useToast } from '@/hooks/useToast'
-import { expiryRequired, formatBytes, type MemberDocumentRow } from '@/services/documents'
+import { expiryRequired, formatBytes, uploadsBlocked, type MemberDocumentRow } from '@/services/documents'
 import { addMonths, todayISO } from '@/lib/dates'
 import { ALLOWED_DOCUMENT_TYPES, MAX_DOCUMENT_BYTES } from '@/services/localRepository'
 import type { DocumentDecision } from '@/services/repository'
@@ -242,7 +242,7 @@ export function DocumentDetailDialog({ row, mode, onClose, onReplace }: { row: M
               ) : (
                 <span className="flex flex-wrap items-center gap-2">
                   {doc.expiresOn ? fmtDay(doc.expiresOn) : expiryRequired(db, type) ? <span className="font-semibold text-danger">da indicare</span> : 'nessuna'}
-                  {doc.current && (mode === 'admin' || !db.association.settings.documentsCheckedByAdmin) && (
+                  {doc.current && (mode === 'admin' || !uploadsBlocked(db, type)) && (
                     <button type="button" className="text-xs font-semibold text-rosa-scuro" onClick={() => { setExpiry(doc.expiresOn ?? ''); setEditingExpiry(true) }}>
                       {doc.expiresOn ? 'modifica' : 'indica'}
                     </button>

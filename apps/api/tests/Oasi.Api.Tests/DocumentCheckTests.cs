@@ -64,4 +64,41 @@ public sealed class DocumentCheckTests(ApiFixture api)
             await api.Sql("delete from app.documents where member_id = @m and signature_method = 'admin_check'", new { m = Seed.GiuliaMember });
         }
     }
+
+    [Fact]
+    public async Task Certificati_medici_non_si_caricano_nemmeno_dalla_segreteria_ma_si_segnano_in_regola()
+    {
+        var admin = api.For(Seed.OasiHost, Seed.OasiAdmin);
+        var giulia = api.For(Seed.OasiHost, Seed.Giulia);
+        var typeId = await api.Scalar<Guid>(
+            "select t.id from app.document_types t join platform.tenants n on n.id = t.tenant_id where n.slug = 'oasi-metropolitana' and t.category = 'medical' and t.is_active limit 1");
+
+        MultipartFormDataContent Form()
+        {
+            var form = new MultipartFormDataContent();
+            var file = new ByteArrayContent(Encoding.UTF8.GetBytes("certificato"));
+            file.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
+            form.Add(file, "file", "certificato.pdf");
+            form.Add(new StringContent(typeId.ToString()), "typeId");
+            form.Add(new StringContent(Seed.GiuliaMember.ToString()), "memberId");
+            form.Add(new StringContent("2030-12-31"), "expiresOn");
+            return form;
+        }
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await giulia.PostAsync("/v1/documents", Form())).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await admin.PostAsync("/v1/documents", Form())).StatusCode);
+        try
+        {
+            Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/v1/members/{Seed.GiuliaMember}/document-checks/{typeId}", new { expiresOn = "2030-06-30" })).StatusCode);
+            var doc = (await giulia.GetFromJsonAsync<JsonElement>($"/v1/members/{Seed.GiuliaMember}/documents")).GetProperty("documents")
+                .EnumerateArray().Single(d => d.GetProperty("typeId").GetGuid() == typeId && d.GetProperty("signatureMethod").GetString() == "admin_check");
+            // L'atleta non corregge la scadenza registrata dalla segreteria
+            Assert.Equal(HttpStatusCode.Forbidden, (await giulia.PutAsJsonAsync($"/v1/documents/{doc.GetProperty("id").GetGuid()}/expiry", new { expiresOn = "2035-01-01" })).StatusCode);
+        }
+        finally
+        {
+            await api.Sql("delete from app.document_events where document_id in (select id from app.documents where member_id = @m and signature_method = 'admin_check')", new { m = Seed.GiuliaMember });
+            await api.Sql("delete from app.documents where member_id = @m and signature_method = 'admin_check'", new { m = Seed.GiuliaMember });
+        }
+    }
 }

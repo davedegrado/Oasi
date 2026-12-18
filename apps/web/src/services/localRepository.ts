@@ -5,7 +5,7 @@ import { uid } from '@/lib/utils'
 import type { OasiRepository } from './repository'
 import { eventParticipants, isCompetitiveClass, isLessonPast, lessonAccess, lessonRoster, makeupCredits, makeupLevelAllowed, makeupWindow, planUsage, plansForClass, singleLessonWindow } from './selectors'
 import { buildDemoAccounts, planValidity } from '@/data/plans'
-import { documentState, expiryRequired, FREE_TYPE } from './documents'
+import { documentState, expiryRequired, FREE_TYPE, MEDICAL_UPLOADS_ENABLED } from './documents'
 
 const STORAGE_KEY = 'oasi-demo-db'
 
@@ -858,6 +858,8 @@ export class LocalRepository implements OasiRepository {
       // Tipologia facoltativa: senza tipologia (typeId vuoto) serve un titolo
       const type = input.typeId === '' ? FREE_TYPE : db.documentTypes.find((t) => t.id === input.typeId && t.active)
       if (!type) throw new Error('Tipologia di documento non disponibile')
+      if (!MEDICAL_UPLOADS_ENABLED && type.category === 'certificato_medico')
+        throw new Error('I certificati medici non si caricano: portali in segreteria, che li segna in regola con la scadenza')
       const title = input.title?.trim()
       if ((type.id === '' || (type.requiredCount ?? 1) > 1) && !title) throw new Error('Dai un titolo al documento')
       if (!db.students.some((s) => s.id === input.memberId) && !db.teachers.some((t) => t.id === input.memberId)) throw new Error('Profilo non trovato')
